@@ -11,8 +11,12 @@ import httpx
 from clips.campaigns import monitor
 from clips.core import jobs
 from clips.discovery import run as discovery
+from clips.discovery.twitch import TwitchClient
+from clips.editor import jobs as editor_jobs
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
+from clips.signals import jobs as signal_jobs
+from clips.signals.chat import ChatCounter, TwitchChat
 from clips.core.config import Config, secret
 from clips.core.db import open_db
 from clips.core.telegram import build_app, notify
@@ -44,14 +48,22 @@ async def run(cfg: Config) -> None:
 
         http = httpx.Client(timeout=30)
         recorder = Recorder(cfg, send)
+        counter = ChatCounter()
+        chat = TwitchChat(counter)
+        twitch = None
+        if secret("TWITCH_CLIENT_ID") and secret("TWITCH_CLIENT_SECRET"):
+            twitch = TwitchClient(secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET"), http)
         handlers: dict[str, jobs.Handler] = {
             monitor.JOB_KIND: monitor.make_handler(conn, send),
             **discovery.make_handlers(conn, cfg, send, http),
             **ingest_jobs.make_handlers(conn, cfg, send, recorder),
+            **signal_jobs.make_handlers(conn, cfg, chat, counter, twitch),
+            **editor_jobs.make_handlers(conn, cfg, send, http),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
         ingest_jobs.schedule(conn)
+        signal_jobs.schedule(conn)
         worker = asyncio.create_task(
             jobs.worker(
                 conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,
@@ -61,6 +73,8 @@ async def run(cfg: Config) -> None:
         await stop_event.wait()
         log.info("stopping")
         await worker
+        await chat.stop()
+        counter.flush(conn)
         await recorder.stop_all(conn)
         http.close()
         await tg.updater.stop()
