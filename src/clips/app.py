@@ -15,6 +15,7 @@ from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
+from clips.render import jobs as render_jobs
 from clips.signals import jobs as signal_jobs
 from clips.signals.chat import ChatCounter, TwitchChat
 from clips.core.config import Config, secret
@@ -59,6 +60,7 @@ async def run(cfg: Config) -> None:
             **ingest_jobs.make_handlers(conn, cfg, send, recorder),
             **signal_jobs.make_handlers(conn, cfg, chat, counter, twitch),
             **editor_jobs.make_handlers(conn, cfg, send, http),
+            **render_jobs.make_handlers(conn, cfg),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
