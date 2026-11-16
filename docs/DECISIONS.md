@@ -42,6 +42,21 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Lokal braucht der Renderer `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` (das normale Homebrew-ffmpeg hat kein libass); im Container das Debian-ffmpeg.
 - Seed-Logins mit „ungeprüft“ in den Notizen sind geraten; Discovery löst sie in Block 2 gegen die Plattform auf.
 
+### M2 Kampagnen-Monitor (16.11.)
+- Content Rewards: die öffentliche Seite `/campaigns` enthält die erste Seite (ca. 26, „trending“) als eingebettete Daten. Weitere Seiten laden nur über `/api/` (robots.txt: gesperrt) → wir lesen nur die erste Seite. Neue GTA-Kampagnen dürften dort in der Launch-Woche auftauchen; zusätzlich Discords (Andy).
+- clyper.io: Verzeichnis je Creator mit Gruppe now/ended/none. Erster Abruf = eine Sammelmeldung, danach nur Wechsel auf „now“.
+- Treffer: Stichworte `gta`, `gta 6`, `gta vi`, `grand theft auto` (Wortgrenzen) oder Name eines Streamers aus dem Register.
+- Abruf alle 30 min, eigener User-Agent ohne persönliche Daten, eine kaputte Quelle stoppt die anderen nicht; die nächste Runde wird vor dem Abruf eingeplant.
+- Geführter Dialog im Terminal (`clips campaigns join <id>`) statt in Telegram (schneller gebaut, gleiche Wirkung). Bestätigen der Erlaubnis setzt die Kampagne auf `active`; erschöpfte Kampagnen (Budget ≤ 1 $ oder 100 %) gehen auf `exhausted` → `rights.check` verbietet sofort.
+- streamclipping.ai: noch nicht eingebunden.
+
+### M3 Discovery (17.11.)
+- Twitch-Spiel-ID „Grand Theft Auto VI“: `1867279146` (live geprüft). Register-Streamer werden direkt per `user_login` abgefragt (bis 100), Clips nur aus GTA-VI-Streams (`discovery.gta_only`).
+- Kick: `/public/v2/livestreams` mit Kategorie-IDs aus `/public/v2/categories?name=`; Register-Abgleich über den Kanal-Slug.
+- Priorität = Zuschauer × (1 + Satz je 1.000 Views bei Kampagnen, sonst 1) × Frische (1 / (1 + Stunden/12)). Offizieller Ingest wird vor Mitschnitt bevorzugt, wenn beide erlaubt sind.
+- Meldungen: „LIVE + erlaubt“ einmal je Stream; Hinweis bei `watch`-Streamern, die GTA 6 ohne aktive Erlaubnis streamen.
+- Outreach: deutsche Kanäle (Twitch + Kick) mit 300–5.000 Zuschauern, nicht im Register; tägliche CSV um 10 Uhr nach `data/outreach/` plus Telegram-Zusammenfassung. Versand bleibt manuell.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

@@ -92,6 +92,22 @@ class TranscriptionCfg(_Strict):
     model: str = "whisper-large-v3-turbo"
 
 
+class OutreachCfg(_Strict):
+    languages: list[str] = Field(default_factory=lambda: ["de"])
+    min_viewers: int = 300
+    max_viewers: int = 5000
+    report_hour: int = 10
+
+
+class DiscoveryCfg(_Strict):
+    twitch_game: str = "Grand Theft Auto VI"
+    kick_categories: list[str] = Field(default_factory=lambda: ["Grand Theft Auto VI"])
+    interval_s: int = 120
+    gta_only: bool = True
+    max_outreach_pages: int = 10
+    outreach: OutreachCfg = Field(default_factory=OutreachCfg)
+
+
 class TelegramCfg(_Strict):
     daily_report_hour: int = 21
 
@@ -116,6 +132,7 @@ class Config(_Strict):
     costs: CostsCfg = Field(default_factory=CostsCfg)
     storage: StorageCfg = Field(default_factory=StorageCfg)
     transcription: TranscriptionCfg = Field(default_factory=TranscriptionCfg)
+    discovery: DiscoveryCfg = Field(default_factory=DiscoveryCfg)
     telegram: TelegramCfg = Field(default_factory=TelegramCfg)
     jobs: JobsCfg = Field(default_factory=JobsCfg)
 

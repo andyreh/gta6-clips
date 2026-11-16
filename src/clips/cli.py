@@ -323,6 +323,55 @@ def campaigns_join(campaign_id: int) -> None:
         typer.echo(f"Später aktivieren: uv run clips rights confirm {pid}")
 
 
+# ---------------------------------------------------------------- Discovery
+
+discovery_app = typer.Typer(no_args_is_help=True, help="Live-Streams finden und priorisieren")
+app.add_typer(discovery_app, name="discovery")
+
+
+@discovery_app.command("poll")
+def discovery_poll() -> None:
+    """Einmal Twitch/Kick abfragen; Meldungen erscheinen hier statt in Telegram."""
+    import httpx
+
+    from clips.discovery import run as disc
+
+    cfg, conn = _ctx()
+
+    async def show(text: str, buttons: list[tuple[str, str]]) -> None:
+        typer.echo("---\n" + text)
+
+    with httpx.Client(timeout=30) as http:
+        d = disc.Discovery.from_env(cfg, http)
+        typer.echo(f"Twitch: {'ja' if d.twitch else 'keine Zugangsdaten'} · Kick: {'ja' if d.kick else 'keine Zugangsdaten'}")
+        tw, kk = disc.register_logins(conn)
+        fetched = d.fetch(tw, kk)
+        stats = asyncio.run(disc.process(conn, cfg, fetched, show))
+    typer.echo(f"Twitch-Spiel-ID: {d._game_id} · Kick-Kategorien: {d._kick_categories}")
+    typer.echo(f"=== Register live {stats['live']}, erlaubt {stats['eligible']}, "
+               f"Outreach-Kandidaten {stats['outreach']} (von {len(fetched.outreach)} GTA-Streams), Fehler {fetched.errors}")
+
+
+@discovery_app.command("watchlist")
+def discovery_watchlist() -> None:
+    from clips.discovery.run import watchlist
+
+    cfg, conn = _ctx()
+    for r in watchlist(conn, 20):
+        typer.echo(f"{r['priority']:>10.1f}  {r['platform']}:{r['login']}  {r['viewer_count']} Zuschauer  "
+                   f"Erlaubnis #{r['eligible_permission_id']} ({r['ingest_mode']})")
+
+
+@discovery_app.command("outreach")
+def discovery_outreach() -> None:
+    """Outreach-CSV jetzt schreiben (sonst täglich um 10 Uhr)."""
+    from clips.discovery import outreach
+
+    cfg, conn = _ctx()
+    path, rows = outreach.export(conn, cfg)
+    typer.echo(outreach.summary(path, rows) if path else "Keine neuen Kandidaten.")
+
+
 def json_platforms(value: Optional[str]) -> list[str]:
     return [p for p in json_list(value) if p in TARGET_PLATFORMS]
 
