@@ -104,10 +104,19 @@ Am besten **zwei E-Mail-Adressen** (eine je Marke) und alles am **Smartphone** a
 - [ ] Ab Konto 3 kostet jedes Konto 6 $/Monat → Zahlungsmittel hinterlegen (6 Konten ≈ 24 $/Monat).
 - [ ] **Settings → API Keys → Create** → `ZERNIO_API_KEY`.
 
-### 4.2 Content Rewards / Whop
-- [ ] contentrewards.com → Konto (läuft über Whop) → alle 6 Social-Konten verbinden (OAuth der Plattformen).
-- [ ] Discords beitreten: Content Rewards, Reach, Clipping (Links auf den jeweiligen Seiten). Kanäle für neue Kampagnen stummschalten aus, damit du GTA-6-Kampagnen siehst.
+### 4.2 Content Rewards (Kampagnen-Marktplatz)
+Content Rewards ist ein eigener Marktplatz; Whop wickelt nur die Auszahlung ab.
+- [ ] contentrewards.com → **Start earning** bzw. **Create Account** → mit E-Mail (6-stelliger Code) oder Google anmelden.
+- [ ] Im Konto alle Social-Konten **verbinden und verifizieren** (TikTok, Instagram, YouTube). Nur hier verbundene Konten zählen, nicht die in den Whop-Einstellungen.
+- [ ] Auszahlung erst später nötig: Whop-Konto, unter „Balances“ eine Auszahlungsmethode hinterlegen (Identitätsprüfung macht Whop).
+- [ ] Discords beitreten: Content Rewards, Reach, Clipping. Benachrichtigungen für neue Kampagnen an lassen.
 - [ ] `WHOP_USER_TOKEN` leer lassen – wir reichen per Telegram-Knopf ein.
+
+**Einer Kampagne beitreten** (wenn eine Telegram-Meldung kommt):
+1. Den Link in der Meldung öffnen (`contentrewards.com/c/campaigns/…`) → **Join Campaign**.
+2. Danach werden Briefing, Regeln und Referenzmaterial sichtbar. Regeln stehen oft extern (z. B. reachclipping.com/<Name>, Passwort in der Beschreibung). Screenshot machen.
+3. In Telegram **Beigetreten** tippen, dann im Terminal die Regeln eintragen: `uv run clips campaigns join <Nummer>`.
+4. Die Pipeline postet nur von Konten, die bei Content Rewards verifiziert sind, mit Werbekennzeichnung; du reichst den Post-Link binnen 30 Minuten ein (Erinnerung kommt per Telegram).
 
 ---
 

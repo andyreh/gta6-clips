@@ -18,6 +18,7 @@
 ## Arbeitsweise
 - Reihenfolge laut Bauplan (Handoff, Abschnitt 9). Ein Meilenstein nach dem anderen.
 - Nach jedem Meilenstein: Tests grün, `git commit`, `docs/STATUS.md` aktualisieren, drei Zeilen Stand an Andy.
+- Bei jeder neuen Entwicklung (Meilenstein, Entscheidung, Erkenntnis) auch die Projektnotiz im Second Brain aktualisieren: `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Second Brain/03 Projects/GTA 6 Clips/GTA 6 Clips.md`. Vorher die Vault-Regeln in `Second Brain/CLAUDE.md` beachten: „Aktueller Stand“ mit Datum überschreiben, neue Einträge oben in „Log“, Entscheidungen und Erkenntnisse datiert ergänzen, alltagsnah formuliert wie in der Tandem-Notiz.
 - Fakten aus der Prüfliste (Handoff, Abschnitt 11) gegen offizielle Doku verifizieren, bevor Code darauf aufbaut.
 - Im laufenden Betrieb der Pipeline nur Haiku und Sonnet verwenden, kein Opus.
 - Antworten an Andy auf Deutsch, kurz, Ergebnis zuerst.

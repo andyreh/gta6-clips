@@ -66,6 +66,7 @@ def test_parse_content_rewards_unescapes_dollar():
     page = cr_page(cr_campaign("a1", "$$5,000 Marlon Clipping Campaign", "Get paid to clip Marlon"))
     [c] = content_rewards.parse(page)
     assert c.title == "$5,000 Marlon Clipping Campaign" and c.rate_per_1k_usd == 1.5 and c.budget_left_usd == 900
+    assert c.url == "https://contentrewards.com/c/campaigns/a1"
 
 
 def test_parse_clyper_groups_and_names():

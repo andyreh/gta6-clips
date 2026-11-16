@@ -9,6 +9,7 @@ from clips.campaigns.sources.nextflight import flight_text, iter_objects, unesca
 
 SOURCE = "content_rewards"
 URL = "https://contentrewards.com/campaigns"
+DETAIL_URL = "https://contentrewards.com/c/campaigns/{id}"  # Detailseite mit „Join“
 
 
 def parse(html: str) -> list[Listing]:
@@ -23,7 +24,7 @@ def parse(html: str) -> list[Listing]:
             source=SOURCE,
             external_id=c["id"],
             title=unescape_dollar(c["title"]),
-            url=URL,
+            url=DETAIL_URL.format(id=c["id"]),
             brand=c.get("brand"),
             description=unescape_dollar(c.get("description") or ""),
             pay_model=pay_model,
