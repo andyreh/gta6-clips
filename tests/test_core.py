@@ -1,0 +1,158 @@
+import logging
+from datetime import UTC, datetime, timedelta
+
+from clips.core import costs, flags, jobs
+from clips.core.db import open_db
+from clips.core.logs import JsonFormatter
+from clips.core.telegram import RELEASE_STOP, handle_callback, handle_command
+
+
+# ---------------------------------------------------------------- Notbremse (R7)
+
+
+def test_stop_survives_restart(db_path, cfg):
+    c1 = open_db(db_path)
+    text, _ = handle_command(c1, cfg, "stop")
+    assert "NOTBREMSE" in text
+    c1.close()
+    c2 = open_db(db_path)  # „Neustart“
+    assert not flags.posting_allowed(c2)
+    c2.close()
+
+
+def test_resume_does_not_release_stop_without_button(conn, cfg):
+    handle_command(conn, cfg, "stop")
+    text, buttons = handle_command(conn, cfg, "resume")
+    assert buttons == [("Notbremse lösen", RELEASE_STOP)]
+    assert not flags.posting_allowed(conn)
+    handle_callback(conn, RELEASE_STOP)
+    assert flags.posting_allowed(conn)
+
+
+def test_pause_and_resume(conn, cfg):
+    assert flags.posting_allowed(conn)
+    handle_command(conn, cfg, "pause")
+    assert not flags.posting_allowed(conn)
+    handle_command(conn, cfg, "resume")
+    assert flags.posting_allowed(conn)
+
+
+def test_posting_allowed_fails_closed(conn):
+    conn.execute("DROP TABLE flags")
+    assert not flags.posting_allowed(conn)
+
+
+def test_status_and_rights_texts(conn, cfg):
+    assert "Posten: erlaubt" in handle_command(conn, cfg, "status")[0]
+    assert "Erlaubnisse: 0" in handle_command(conn, cfg, "rights")[0]
+
+
+def test_callback_confirm_permission(conn):
+    from clips.rights import registry
+
+    sid = registry.add_streamer(conn, "twitch", "abc")
+    pid = registry.add_permission(conn, sid, "direct_written", ["tiktok"], ["de"], ["official"],
+                                  evidence_url="https://example.org")
+    assert "aktiv" in handle_callback(conn, f"confirm:perm:{pid}")
+    assert "nicht bestätigt" in handle_callback(conn, f"confirm:perm:{pid}")
+    assert handle_callback(conn, "quatsch") == "Unbekannter Knopf."
+
+
+# ---------------------------------------------------------------- Jobs
+
+
+async def test_job_retries_then_dead(conn):
+    calls = []
+
+    def boom(payload):
+        calls.append(payload)
+        raise RuntimeError("kaputt")
+
+    jid = jobs.enqueue(conn, "boom", {"n": 1})
+    for _ in range(5):
+        conn.execute("UPDATE jobs SET run_at = '2000-01-01T00:00:00Z' WHERE id = ?", (jid,))
+        assert await jobs.run_one(conn, {"boom": boom}, max_attempts=5, backoff_base_s=30)
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (jid,)).fetchone()
+    assert row["status"] == jobs.DEAD and row["attempts"] == 5 and len(calls) == 5
+    assert not await jobs.run_one(conn, {"boom": boom})
+
+
+def test_backoff_grows(conn):
+    now = datetime(2026, 11, 20, tzinfo=UTC)
+    jid = jobs.enqueue(conn, "x", run_at=now)
+    job = jobs.claim_next(conn, now)
+    jobs.fail(conn, job, "e", now=now)
+    job = conn.execute("SELECT * FROM jobs WHERE id = ?", (jid,)).fetchone()
+    assert job["run_at"] == "2026-11-20T00:00:30Z"
+    job = jobs.claim_next(conn, now + timedelta(seconds=31))
+    jobs.fail(conn, job, "e", now=now)
+    assert conn.execute("SELECT run_at FROM jobs WHERE id = ?", (jid,)).fetchone()[0] == "2026-11-20T00:01:00Z"
+
+
+async def test_job_success_and_async_handler(conn):
+    seen = []
+
+    async def ok(payload):
+        seen.append(payload["v"])
+
+    jobs.enqueue(conn, "ok", {"v": 7})
+    assert await jobs.run_one(conn, {"ok": ok})
+    assert seen == [7]
+    assert conn.execute("SELECT status FROM jobs").fetchone()[0] == jobs.DONE
+
+
+def test_recover_running(conn):
+    jobs.enqueue(conn, "x")
+    jobs.claim_next(conn)
+    assert jobs.recover_running(conn) == 1
+
+
+# ---------------------------------------------------------------- Kosten (R9)
+
+
+def test_claude_prices():
+    assert costs.claude_usd("claude-sonnet-5-5", 1_000_000, 0) == 2.0
+    assert costs.claude_usd("claude-sonnet-5-5", 0, 1_000_000) == 10.0
+    assert costs.claude_usd("claude-haiku-5-5", 100_000, 0) == 0.01
+    assert round(costs.claude_usd("claude-haiku-5-5", 200_000, 0), 6) == 0.1  # Langprompt-Preis
+
+
+def test_opus_not_allowed():
+    import pytest
+
+    with pytest.raises(costs.ModelNotAllowed):
+        costs.claude_usd("claude-opus-5-5", 1, 1)
+
+
+def test_groq_min_billing():
+    assert costs.groq_usd("whisper-large-v3-turbo", 1) == costs.groq_usd("whisper-large-v3-turbo", 10)
+    assert round(costs.groq_usd("whisper-large-v3-turbo", 3600), 4) == 0.04
+
+
+def test_budget_brake(conn, cfg):
+    now = datetime(2026, 11, 20, 12, tzinfo=UTC)
+    assert costs.may_spend(conn, cfg, "chief", now)
+    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=3.0 / cfg.costs.usd_to_eur, at=now)
+    assert not costs.may_spend(conn, cfg, "chief", now)
+    assert costs.may_spend(conn, cfg, "prefilter", now)
+    costs.record(conn, cfg, "claude-haiku-5-5", "prefilter", usd=2.0 / cfg.costs.usd_to_eur, at=now)
+    assert not costs.may_spend(conn, cfg, "prefilter", now)
+    assert costs.may_spend(conn, cfg, "chief", now + timedelta(days=1))  # neuer Tag
+
+
+def test_usage_object_recorded(conn, cfg):
+    class U:
+        input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens = 1000, 500, 0, 0
+
+    eur = costs.record_claude_usage(conn, cfg, "claude-haiku-5-5", "prefilter", U())
+    assert eur > 0 and conn.execute("SELECT COUNT(*) FROM costs").fetchone()[0] == 1
+
+
+# ---------------------------------------------------------------- Logs (R6)
+
+
+def test_secrets_redacted(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:GEHEIM-TOKEN")
+    rec = logging.LogRecord("t", logging.INFO, "", 0, "url https://api/bot123456:GEHEIM-TOKEN/x", (), None)
+    out = JsonFormatter().format(rec)
+    assert "GEHEIM" not in out and "***" in out

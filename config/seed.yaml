@@ -1,0 +1,52 @@
+# Start-Whitelist aus 01_KONZEPT.md, Abschnitt 2.2 (Stand 16.11.2026).
+# Ein Seed legt NIE Erlaubnisse an: alle Einträge sind watch oder blocked, keiner aktiv.
+# watch   = Kampagne beobachten; erlaubt erst nach Beitritt + bestätigter Erlaubnis.
+# blocked = keine öffentliche Freigabe; erlaubt erst nach direkter Zustimmung + bestätigter Erlaubnis.
+# Logins mit "ungeprüft" vor der ersten Nutzung gegen die Plattform prüfen (Discovery löst IDs auf).
+
+streamers:
+  - { platform: twitch, login: kaicenat, display_name: Kai Cenat, language: en, status: watch,
+      notes: "Reach/Content Rewards; letzte Runde nur Footage 21.-31.10.; #KaiCenat, >=50% US/CA/UK/AU/NZ, >=350k Views, Einreichung 30 min, kein Botting, keine AI-generated content, keine Logos" }
+  - { platform: kick, login: n3on, display_name: N3on, language: en, status: watch,
+      notes: "eigenes Programm 40-50 $/100k Views, Discord, kein öffentliches Listing" }
+  - { platform: twitch, login: lacy, display_name: Lacy, language: en, status: watch,
+      notes: "eigenes Programm auf Reach, 25k-$-Pool" }
+  - { platform: twitch, login: jasontheween, display_name: JasonTheWeen, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt" }
+  - { platform: twitch, login: silky, display_name: Silky, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt; Login ungeprüft" }
+  - { platform: twitch, login: marlon, display_name: Marlon, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt; Login ungeprüft" }
+  - { platform: twitch, login: braeden, display_name: Braeden, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt; Login ungeprüft" }
+  - { platform: twitch, login: jshock, display_name: JShock, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt; Login ungeprüft" }
+  - { platform: twitch, login: clix, display_name: Clix, language: en, status: watch,
+      notes: "Pool-Kampagne Content Rewards, GTA-6-Bezug unbestätigt" }
+  - { platform: youtube, login: ishowspeed, display_name: IShowSpeed, language: en, status: watch,
+      notes: "nur Marken-Briefing-Footage (Expedia), nicht GTA-spezifisch; YouTube nie herunterladen" }
+  - { platform: twitch, login: xqc, display_name: xQc, language: en, status: blocked,
+      notes: "keine öffentliche Freigabe gefunden" }
+  - { platform: twitch, login: caseoh_, display_name: CaseOh, language: en, status: blocked,
+      notes: "keine öffentliche Freigabe gefunden; Login ungeprüft" }
+  - { platform: twitch, login: fanum, display_name: Fanum, language: en, status: blocked,
+      notes: "keine öffentliche Freigabe gefunden" }
+  - { platform: twitch, login: stableronaldo, display_name: Stable Ronaldo, language: en, status: blocked,
+      notes: "keine öffentliche Freigabe gefunden" }
+  - { platform: kick, login: adinross, display_name: Adin Ross, language: en, status: blocked,
+      notes: "Programm beendet" }
+  - { platform: twitch, login: jynxzi, display_name: Jynxzi, language: en, status: blocked,
+      notes: "Programm beendet" }
+  - { platform: twitch, login: eliasn97, display_name: eliasn97, language: de, status: blocked,
+      notes: "keine öffentliche Clipping-Freigabe; nur nach direkter Zustimmung" }
+  - { platform: twitch, login: papaplatte, display_name: Papaplatte, language: de, status: blocked,
+      notes: "keine öffentliche Clipping-Freigabe; nur nach direkter Zustimmung" }
+  - { platform: twitch, login: montanablack88, display_name: MontanaBlack88, language: de, status: blocked,
+      notes: "keine öffentliche Clipping-Freigabe; nur nach direkter Zustimmung" }
+  - { platform: twitch, login: trymacs, display_name: Trymacs, language: de, status: blocked,
+      notes: "keine öffentliche Clipping-Freigabe; nur nach direkter Zustimmung" }
+  - { platform: twitch, login: gronkh, display_name: Gronkh, language: de, status: blocked,
+      notes: "keine öffentliche Clipping-Freigabe; streamt zum Launch nicht" }
+
+# Harte Sperren (z. B. nach Löschaufforderung). Format: plattform:login
+blocklist: []

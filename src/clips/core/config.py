@@ -1,0 +1,150 @@
+"""Konfiguration aus config/config.yaml (Werte) und .env (Geheimnisse)."""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field
+
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CONFIG = ROOT / "config" / "config.yaml"
+
+SECRET_ENV_VARS = (
+    "ANTHROPIC_API_KEY",
+    "TWITCH_CLIENT_ID",
+    "TWITCH_CLIENT_SECRET",
+    "KICK_CLIENT_ID",
+    "KICK_CLIENT_SECRET",
+    "ZERNIO_API_KEY",
+    "GROQ_API_KEY",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_CHAT_ID",
+    "WHOP_USER_TOKEN",
+)
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class IngestCfg(_Strict):
+    allow_recorder: bool = False
+    buffer_hours: float = 2
+    max_parallel: int = 3
+    allow_youtube_download: bool = False
+
+
+class SignalsCfg(_Strict):
+    weights: dict[str, float]
+    min_peak_gap_s: int = 45
+    window: tuple[int, int] = (-30, 15)
+
+
+class EditorCfg(_Strict):
+    prefilter_model: str = "claude-haiku-5-5"
+    chief_model: str = "claude-sonnet-5-5"
+    min_score: int = 70
+    max_chief_calls_per_day: int = 60
+
+
+class GateCfg(_Strict):
+    cutscene_max: float = 0.3
+    spoiler_max: float = 0.3
+    other_risk_max: float = 0.5
+    no_violence_first_s: int = 15
+
+
+class RenderCfg(_Strict):
+    fps: int = 30
+    lufs: float = -14
+    target_len_s: tuple[int, int] = (18, 45)
+    hard_len_s: tuple[int, int] = (8, 60)
+    caption_styles: list[str] = Field(default_factory=lambda: ["a", "b", "c"])
+
+
+class PacingCfg(_Strict):
+    warmup_days: int = 7
+    start_per_day: int = 3
+    max_per_day: int = 8
+    min_gap_minutes: int = 90
+    jitter_minutes: int = 20
+    instagram_max_per_day: int = 4
+
+
+class CostsCfg(_Strict):
+    daily_limit_eur: float = 3.0
+    usd_to_eur: float = 0.92
+
+
+class StorageCfg(_Strict):
+    clip_retention_days: int = 14
+    min_free_pct_pause: float = 8
+    min_free_pct_prune: float = 15
+
+
+class TranscriptionCfg(_Strict):
+    provider: Literal["groq", "local"] = "groq"
+    model: str = "whisper-large-v3-turbo"
+
+
+class TelegramCfg(_Strict):
+    daily_report_hour: int = 21
+
+
+class JobsCfg(_Strict):
+    max_attempts: int = 5
+    backoff_base_s: float = 30
+    poll_interval_s: float = 2
+
+
+class Config(_Strict):
+    mode: Literal["review", "auto"] = "review"
+    release_at: datetime
+    timezone: str = "Europe/Berlin"
+    data_dir: Path = Path("data")
+    ingest: IngestCfg = Field(default_factory=IngestCfg)
+    signals: SignalsCfg
+    editor: EditorCfg = Field(default_factory=EditorCfg)
+    gate: GateCfg = Field(default_factory=GateCfg)
+    render: RenderCfg = Field(default_factory=RenderCfg)
+    pacing: PacingCfg = Field(default_factory=PacingCfg)
+    costs: CostsCfg = Field(default_factory=CostsCfg)
+    storage: StorageCfg = Field(default_factory=StorageCfg)
+    transcription: TranscriptionCfg = Field(default_factory=TranscriptionCfg)
+    telegram: TelegramCfg = Field(default_factory=TelegramCfg)
+    jobs: JobsCfg = Field(default_factory=JobsCfg)
+
+    @property
+    def data_path(self) -> Path:
+        return self.data_dir if self.data_dir.is_absolute() else ROOT / self.data_dir
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_path / "clips.db"
+
+
+def load_config(path: Path | str | None = None) -> Config:
+    path = Path(path or os.environ.get("CLIPS_CONFIG", DEFAULT_CONFIG))
+    with open(path, encoding="utf-8") as fh:
+        raw = yaml.safe_load(fh) or {}
+    cfg = Config.model_validate(raw)
+    if cfg.release_at.tzinfo is None:
+        raise ValueError("release_at braucht eine Zeitzone")
+    return cfg
+
+
+def load_env() -> None:
+    """Lädt .env in die Prozessumgebung (überschreibt keine gesetzten Variablen)."""
+    load_dotenv(ROOT / ".env", override=False)
+
+
+def secret(name: str) -> str | None:
+    if name not in SECRET_ENV_VARS:
+        raise KeyError(f"unbekannte Geheimnis-Variable: {name}")
+    value = os.environ.get(name, "").strip()
+    return value or None

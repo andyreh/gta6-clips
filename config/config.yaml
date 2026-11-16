@@ -1,0 +1,20 @@
+# Konfiguration der Pipeline (Handoff Abschnitt 8). Geheimnisse gehören in .env, nicht hierher.
+mode: review            # review | auto  (D5: Freigabe-Modus bis < 5 % Ablehnungen über 50 Clips)
+release_at: "2026-11-19T00:00:00+01:00"
+timezone: "Europe/Berlin"
+data_dir: data
+
+# D1: lokal auf dem Mac -> Puffer verkleinert (ca. 18 GB statt 55 GB)
+# D2: allow_recorder bleibt false, bis Andy es ausdrücklich auf true setzt.
+ingest: { allow_recorder: false, buffer_hours: 2, max_parallel: 3, allow_youtube_download: false }
+signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15] }
+editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 60 }
+gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15 }
+render: { fps: 30, lufs: -14, target_len_s: [18, 45], hard_len_s: [8, 60], caption_styles: [a, b, c] }
+pacing: { warmup_days: 7, start_per_day: 3, max_per_day: 8, min_gap_minutes: 90, jitter_minutes: 20,
+          instagram_max_per_day: 4 }
+costs: { daily_limit_eur: 3.0, usd_to_eur: 0.92 }   # D6; Kurs ist eine Annahme, bei Bedarf anpassen
+storage: { clip_retention_days: 14, min_free_pct_pause: 8, min_free_pct_prune: 15 }
+transcription: { provider: groq, model: whisper-large-v3-turbo }   # D7
+telegram: { daily_report_hour: 21 }
+jobs: { max_attempts: 5, backoff_base_s: 30, poll_interval_s: 2 }

@@ -1,0 +1,119 @@
+# Entscheidungen und Abweichungen
+
+Format: Datum · Thema · Entscheidung/Befund · Quelle · Folge für den Code.
+Weicht die offizielle Doku von der Recherche (`01_KONZEPT.md`, Handoff Abschnitt 11) ab, gilt die Doku.
+
+---
+
+## Offene Entscheidungen D1–D7 (Stand 16.11.2026)
+
+| # | Thema | Voreinstellung (gilt ohne Antwort) | Antwort Andy |
+|---|---|---|---|
+| D1 | Laufort | Linux-Server, Docker Compose | **Lokal auf dem Mac** (16.11.) |
+| D2 | streamlink-Mitschnitt für Kampagnen | Nein (`ingest.allow_recorder: false`) | **offen** – Andy neigt zu Ja, ausdrückliche Freigabe steht aus |
+| D3 | Accounts (Handles, Plattform, Sprache, mit Zernio verbunden?) | 6 Accounts: EN/DE × TikTok/YouTube/Instagram | 6 Accounts, Andy legt sie nach `docs/EINRICHTUNG.md` an |
+| D4 | Posting-Dienst Zernio | Ja | **Ja** |
+| D5 | Freigabe-Modus per Telegram | Ja, bis < 5 % Ablehnungen über 50 Clips | **Ja** |
+| D6 | Tageslimit API-Kosten | 3 € | **3 €**, Erhöhung möglich, wenn bessere Ergebnisse es rechtfertigen |
+| D7 | Transkription | Groq `whisper-large-v3-turbo` | **Groq** |
+
+Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM, Docker und uv vorhanden, ffmpeg per Homebrew nachinstalliert, streamlink fehlt. Freier Speicher nach Aufräumen: 48 GB.
+
+### Folgen aus D1 (lokal auf dem Mac)
+- Ringpuffer verkleinert: `buffer_hours: 2`, `max_parallel: 3` → ca. 18 GB statt 55 GB. Plattenwächter wie geplant (unter 15 % frei aufräumen, unter 8 % Pause).
+- Docker Desktop auf dem Mac: der Pipeline-Container bekommt höchstens 4 GB RAM. Daten liegen als Bind-Mount in `./data`.
+- Der Mac darf nicht schlafen: Netzteil, „Ruhezustand verhindern“, Container startet mit `restart: unless-stopped`.
+- Kein öffentlicher HTTPS-Endpunkt → Kick-Chat-Webhooks erst später (z. B. über einen Tunnel). Kick im MVP nur Discovery + Audio.
+- OAuth-Rückleitungen laufen über `http://localhost:8765/...`.
+
+### Bewertung Open-Source-Projekt Q25 (R3LAMP4GO/clipping-gta-6), 16.11.
+- Python, AGPL-3.0, 46 Commits, 2 Sterne. Auswahl von Moment, Hook und Layout trifft ein Agent (Claude Code/Codex) im Dialog, nicht deterministischer Code. Kein Rechte-Gate.
+- **Entscheidung: nur als Ideenquelle, kein Code übernommen** (vermeidet AGPL-Pflichten und passt nicht zur fail-closed-Architektur).
+- Übernommene Ideen: Signale pro Sekunde als eigene Spalten speichern (erklärbare Kandidaten); Mitschnitt in festen Blöcken plus Healthcheck „live, aber nimmt nicht auf“; Ledger bereits genutzter Quellbereiche gegen Duplikate; deterministische Prüfungen vor dem Rendern, die blockieren statt nur zu warnen.
+
+### Umsetzungsentscheidungen M0/M1 (16.11.)
+- Kostenbremse: ab Tageslimit nur noch Vorfilter (Haiku); ab dem 1,5-Fachen (4,50 €) gar keine Modellaufrufe mehr. Opus-Modelle lehnt der Kostenzähler ab. Kurs USD→EUR 0,92 als Annahme in `config.yaml`.
+- Notbremse `/stop` lässt sich nur über den Knopf „Notbremse lösen“ bzw. `clips resume --release-stop` lösen; `/resume` allein hebt nur `/pause` auf.
+- Streamer-Status `blocked` aus dem Seed = „keine Freigabe bekannt“ und wird durch eine bestätigte Erlaubnis zu `allowed`. Harte Sperre (Löschaufforderung) läuft über die Tabelle `blocklist` (`clips rights block`) und widerruft alle Erlaubnisse; Bestätigen ist dann gesperrt.
+- Bei mehreren passenden Erlaubnissen gewinnt: Kampagne vor direct_oauth vor direct_written vor public_statement (Kampagne bringt Geld und erzwingt Kennzeichnung).
+- Kampagnen-Erlaubnisse erzwingen `disclosure_required = 1`; eine Kampagne ohne Kennzeichnung wird schon beim Anlegen abgelehnt.
+- `rights.check` prüft zusätzlich den globalen Schalter `ingest.allow_recorder` und verbietet YouTube-Quellen außer `local_file` (R5).
+- Ergänzungen am Schema: `streamers.notes`, `permissions.created_at`, Tabellen `flags` (persistente Schalter) und `costs`; CHECK „Nachweis Pflicht“ auch in der DB.
+- Lokal braucht der Renderer `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` (das normale Homebrew-ffmpeg hat kein libass); im Container das Debian-ffmpeg.
+- Seed-Logins mit „ungeprüft“ in den Notizen sind geraten; Discovery löst sie in Block 2 gegen die Plattform auf.
+
+---
+
+## Prüfliste V1–V12 (verifiziert 16.11.2026)
+
+### V1 Zernio – bestätigt mit Ergänzungen
+- `POST /v1/posts`; Medien vorher über `POST /v1/media/presign` hochladen, dann öffentliche HTTPS-URL in `mediaItems`. Header `Idempotency-Key` (UUID, 24 h) wird unterstützt → nutzen für (Clip, Konto).
+- Ohne `publishNow`/`scheduledFor`/Queue wird ein Post nur **Entwurf**. `requiresApproval` existiert (Freigabe per `POST /v1/posts/{id}/review`), wir nutzen aber unsere eigene Telegram-Freigabe.
+- TikTok: `platformSpecificData.privacyLevel` muss aus der Creator-Info-API stammen; Konten über die **TikTok-for-Business-App** posten immer öffentlich. Kennzeichnung über `commercialContentType` (`brand_content` | `brand_organic` | none); Branded Content nicht mit `SELF_ONLY`. `dryRun` (nur TikTok) für Vorabprüfung. Video 3 s – 10 min, ≤ 4 GB.
+- YouTube: kein Shorts-Schalter, Shorts werden über Länge und Seitenverhältnis erkannt. `platformSpecificData.visibility`, `madeForKids`, `title`. **Kein Feld für bezahlte Produktplatzierung dokumentiert** → R3 nur über Bild + Text; bezahlte YouTube-Clips gehen laut Handoff in `review`.
+- Instagram: nur Business/Creator; 100 Posts/24 h (Limit per Endpunkt abfragen, nicht hart codieren); Reels ≤ 15 min, ≤ 300 MB. Paid-Partnership-Label **nur bei Verbindung über Facebook Login** → beim Verbinden der IG-Konten in Zernio Facebook Login wählen.
+- Preise unverändert: 2 Konten gratis, Konto 3–10 je 6 $/Monat, Posts unbegrenzt, API und Analytics auch im Gratis-Tarif. Snapchat ist bei Zernio „Closed beta“.
+- Offen: genaue Feldnamen für Reels und Paid Partnership (Unterseite „Posts, Stories & Reels“) – vor M9 nachlesen.
+- Quellen: docs.zernio.com/posts/create-post, /platforms/tiktok, /platforms/youtube, /platforms/instagram, zernio.com/pricing
+
+### V2 TikTok – bestätigt
+- Unauditierte Clients posten nur `SELF_ONLY`; max. 5 Nutzer/24 h. Tageslimit je Konto „typischerweise ca. 15 Posts“, geteilt über alle Clients. Unser Pacing (max. 8/Tag) liegt darunter.
+- Quelle: developers.tiktok.com/doc/content-sharing-guidelines
+
+### V3 Twitch Helix – bestätigt, eine Abweichung
+- `GET /helix/clips` (App-Token reicht, keine Scopes; genau einer von `broadcaster_id`/`game_id`/`id`; `started_at`/`ended_at`; max. ca. 1.000 Ergebnisse per Paginierung).
+- `POST /helix/clips` (Create Clip, live): **Scope `clips:edit`** (nicht `channel:manage:clips`), Dauer 5–60 s, asynchron, 60 s auf Ergebnis warten.
+- `POST /helix/videos/clips` (Clip from VOD): `editor:manage:clips` oder `channel:manage:clips`; Pflicht `editor_id`, `broadcaster_id`, `vod_id`, `vod_offset` (= **Ende** des Clips), `title`; Dauer 5–60 s.
+- `GET /helix/clips/downloads`: `editor:manage:clips` oder `channel:manage:clips`, `editor_id` + `broadcaster_id` + 1–10 `clip_id`, 100 Anfragen/min. Liefert `landscape_download_url` **und `portrait_download_url`** (beide können null sein, URLs temporär).
+- Kein Endpunkt als Beta markiert.
+- Folge: Offizielle Clips sind max. 60 s → passt zu `hard_len_s: [8, 60]`. Hochformat-URL nutzen, wenn vorhanden; sonst eigenes Layout.
+- Quelle: dev.twitch.tv/docs/api/reference/clips
+
+### V4 Kick – Abweichung
+- Basis `https://api.kick.com`. **`GET /public/v1/livestreams` ist veraltet → `GET /public/v2/livestreams`** (`category_id[]` max. 25, `language_code[]`, `limit` 1–1000, `cursor`). App-Token per Client Credentials (`https://id.kick.com/oauth/token`) reicht.
+- Chat lesend offiziell nur als **Webhook-Event `chat.message.sent`** (`POST /public/v1/events/subscriptions`, mit App-Token und `broadcaster_user_id`); unverifizierte Apps max. 1.000 Abos für dieses Event. Braucht einen öffentlich erreichbaren HTTPS-Endpunkt.
+- Kein offizieller Clips-Endpunkt → Kick-Zuschauer-Clips nicht nutzen (wie geplant).
+- Folge: Kick-Chat erst, wenn ein öffentlicher Webhook-Endpunkt existiert (abhängig von D1); im MVP Kick nur Discovery + Audio-Signal.
+- Quellen: docs.kick.com/apis/livestreams, docs.kick.com/events/subscribe-to-events
+
+### V5 YouTube Data API – Abweichung, Entscheidung bleibt
+- Die aktuelle Doku zu `videos.insert` sagt jetzt, dass Uploads aus unverifizierten Projekten **nicht** mehr auf privat beschränkt sind; 100 Aufrufe/Tag.
+- Entscheidung: trotzdem über Zernio posten (ein Adapter für alle Plattformen, keine eigenen OAuth-Flows). Eigener YouTube-Upload bleibt als Rückfallebene möglich.
+- Quelle: developers.google.com/youtube/v3/docs/videos/insert
+
+### V6 Whop/Content Rewards – nicht belegt → manueller Weg
+- Whop-Bounties: `POST /bounty_submissions` mit `bounty_id` + `deliverable.urls`, nur mit Nutzer-Credential. Kein Bezug zu Content Rewards dokumentiert.
+- Content-Rewards-Bedingungen: keine Creator-API, kein Feed; Einreichung binnen 30 Minuten (Ziff. 7.12); Bots/gekaufte Views → Dauerausschluss.
+- Entscheidung: Einreichung per Telegram (Link + Restzeit + Knopf „Eingereicht“). `WHOP_USER_TOKEN` bleibt ungenutzt. Erneut prüfen, falls Content Rewards eine API veröffentlicht.
+- Quellen: docs.whop.com/developer/bounties/run-a-bounty-program.md, contentrewards.com/terms
+
+### V7 Kampagnen-Quellen – schonendes Abrufen erlaubt
+- contentrewards.com/robots.txt: Crawlen allgemein erlaubt, gesperrt u. a. `/api/`, `/dev/`, Onboarding-/Konto-Seiten. Bedingungen verbieten Scraping nicht ausdrücklich.
+- clyper.io/robots.txt: `/clipping-programs` erlaubt; gesperrt `/app/`, `/api/`.
+- streamclipping.ai: nicht geprüft → vor Einbau prüfen.
+- Entscheidung: öffentliche HTML-Seiten alle 30 min, eigener User-Agent mit Kontakt, Cache/ETag, keine `/api/`-Pfade, kein Login. Kein Apify im MVP.
+
+### V8 Instagram – bestätigt, Detail
+- 100 API-Posts/24 h (Abschnitt Karussell nennt widersprüchlich 50 → nur Limit-Endpunkt zählt). `media_type=REELS`. `is_paid_partnership` existiert, **nur „Instagram API with Facebook Login“**.
+- Quelle: developers.facebook.com/documentation/instagram-platform/content-publishing
+
+### V9 Claude – Preise bestätigt, API-Abweichung
+- `claude-haiku-5-5` 0,10/0,50 $ je Mio. Tokens (bis 100.000 Prompt-Tokens, darüber 0,50/2,50 $); `claude-sonnet-5-5` 2/10 $; `claude-opus-5-5` 4/20 $.
+- **Abweichung:** Erzwungene Tool-Wahl (`tool_choice` `any`/`tool`) liefert bei Sonnet 5.5 einen 400-Fehler. Strukturierte Ausgabe stattdessen über `output_config.format` (JSON-Schema) bzw. `tool_choice: auto` + `strict: true`; zusätzlich pydantic-Validierung wie geplant.
+- `temperature`/`top_p`/`top_k` seit 21.10.2026 nicht mehr senden.
+- Sonnet 5.5: Denken lässt sich nicht mit `disabled` abschalten; für den Chefredakteur `effort` niedrig ansetzen (Kosten). Haiku 5.5 Standard-`effort` ist `medium`.
+- Quelle: Anthropic-Modelltabelle (claude-api-Skill, Stand 06.10.2026)
+
+### V10 Groq Whisper – bestätigt mit Detail
+- `whisper-large-v3-turbo` 0,04 $/h (nur Transkription, keine Übersetzung). Dateigröße 25 MB (Free) / 100 MB (Dev-Tier), größere über `url`. Wortzeiten über `timestamp_granularities[]=word` mit `response_format=verbose_json`. **Mindestabrechnung 10 s je Anfrage.**
+- Folge: Kandidatenfenster (ca. 45 s) als einzelne Anfragen sind unkritisch.
+- Quelle: console.groq.com/docs/speech-to-text
+
+### V11 YouTube Spielgewalt – bestätigt, Shorts weiter offen
+- Startbild oder erste 7 s → keine Werbeeinnahmen; Startbild oder Sekunde 8–15 → eingeschränkt; danach normal. Shorts werden nicht erwähnt → Regel gilt bei uns trotzdem (R4).
+- Quelle: support.google.com/youtube/answer/10291745
+
+### V12 Längen/Sicherheitszonen – teilweise
+- YouTube Shorts bis 3 min (offizielle Hilfeseite 15424877, Text nicht direkt lesbar; mehrere Sekundärquellen). TikTok über Zernio 3 s – 10 min. Reels über API bis 15 min. Unser Ziel 18–45 s, hart 8–60 s liegt überall innerhalb.
+- Sicherheitszonen: keine offiziellen Zahlen gefunden → Startwerte aus M7 bleiben Annahme, nach ersten Posts visuell prüfen.
+- Spotlight: nicht MVP, nicht geprüft.

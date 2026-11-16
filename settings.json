@@ -1,0 +1,10 @@
+{
+  "model": "opus",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./data/tokens/**)"
+    ]
+  }
+}
