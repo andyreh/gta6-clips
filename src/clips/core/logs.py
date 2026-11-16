@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import sys
+from logging.handlers import RotatingFileHandler
 
 from clips.core.config import SECRET_ENV_VARS
 
@@ -37,7 +38,13 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logging(level: str = "INFO") -> None:
-    handler = logging.StreamHandler(sys.stdout)
+    """Nach stdout; mit CLIPS_LOG_FILE (Autostart) in eine rotierende Datei, 10 MB × 5."""
+    path = os.environ.get("CLIPS_LOG_FILE")
+    if path:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        handler: logging.Handler = RotatingFileHandler(path, maxBytes=10_000_000, backupCount=5, encoding="utf-8")
+    else:
+        handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter())
     root = logging.getLogger()
     root.handlers[:] = [handler]

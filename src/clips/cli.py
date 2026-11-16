@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -399,6 +400,56 @@ def ingest_add_file(
     except Exception as exc:
         _fail(exc)
     typer.echo(f"Quelle #{sid} angelegt.")
+
+
+# ---------------------------------------------------------------- Autostart (launchd)
+
+service_app = typer.Typer(no_args_is_help=True, help="Autostart auf dem Mac (launchd)")
+app.add_typer(service_app, name="service")
+
+
+@service_app.command("install")
+def service_install() -> None:
+    """Pipeline startet beim Anmelden automatisch und nach einem Absturz neu."""
+    import subprocess
+
+    from clips.core import maintenance as m
+
+    cfg, _ = _ctx()
+    (cfg.data_path / "logs").mkdir(parents=True, exist_ok=True)
+    m.PLIST.parent.mkdir(parents=True, exist_ok=True)
+    m.PLIST.write_bytes(m.plist_content(cfg))
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{m.LABEL}"], capture_output=True)
+    r = subprocess.run(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(m.PLIST)], capture_output=True, text=True)
+    if r.returncode != 0:
+        _fail(RuntimeError(r.stderr.strip() or "launchctl bootstrap fehlgeschlagen"))
+    typer.secho("Autostart eingerichtet, Pipeline läuft jetzt im Hintergrund.", fg="green")
+
+
+@service_app.command("uninstall")
+def service_uninstall() -> None:
+    import subprocess
+
+    from clips.core import maintenance as m
+
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{m.LABEL}"], capture_output=True)
+    m.PLIST.unlink(missing_ok=True)
+    typer.echo("Autostart entfernt, Pipeline gestoppt.")
+
+
+@service_app.command("status")
+def service_status() -> None:
+    import subprocess
+
+    from clips.core import maintenance as m
+
+    r = subprocess.run(["launchctl", "print", f"gui/{os.getuid()}/{m.LABEL}"], capture_output=True, text=True)
+    if r.returncode != 0:
+        typer.echo("Autostart nicht eingerichtet.")
+        return
+    state = next((ln.strip() for ln in r.stdout.splitlines() if ln.strip().startswith("state =")), "state = ?")
+    pid = next((ln.strip() for ln in r.stdout.splitlines() if ln.strip().startswith("pid =")), "")
+    typer.echo(f"Autostart eingerichtet · {state} {pid}")
 
 
 # ---------------------------------------------------------------- Konten (Zernio)

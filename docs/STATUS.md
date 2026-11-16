@@ -1,47 +1,49 @@
 # Status
 
-Stand: Di, 17.11.2026, kurz nach Mitternacht · Release: Do, 19.11.2026, 00:00 Uhr
+Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
-- Block 1: Prüfliste V1–V12, D1–D7 entschieden, Q25 bewertet, M0 Fundament, M1 Rechte-Register.
-- D2: Mitschnitt freigegeben, **nur für Kampagnen-Erlaubnisse** (`allow_recorder: true`).
-- Betrieb nativ auf dem Mac statt Docker (Hardware-Encoder, weniger RAM).
-- Bot läuft mit echten Zugangsdaten und hat „Pipeline gestartet“ zugestellt.
-- **M2 Kampagnen-Monitor:** Content Rewards + clyper.io alle 30 min, Telegram-Treffer mit Knöpfen
-  „Beigetreten“/„Ignorieren“, `clips campaigns join <id>` (Regeln eintragen → Erlaubnis → aktivieren),
-  erschöpfte Kampagnen stoppen das Posting. Erster Live-Lauf: 87 Einträge, 4 Meldungen.
-- **M3 Discovery:** Twitch (live geprüft, Spiel-ID 1867279146) und Kick (wartet auf Zugangsdaten), Abgleich mit
-  Register, Priorität, „LIVE + erlaubt“-Meldungen, Watchlist für den Ingest, Outreach-CSV täglich 10 Uhr.
-- 72 Tests grün.
-
-- Notbremse abgenommen: `/stop` aus Telegram blieb nach Neustart aktiv (17.11.).
-- Kampagnen-Treffer verlinken direkt auf `contentrewards.com/c/campaigns/<id>`.
-- Projektnotiz im Second Brain angelegt (`03 Projects/GTA 6 Clips`), wird laufend mitgepflegt.
+- Block 1: Prüfliste, D1–D7, M0 Fundament (Notbremse abgenommen), M1 Rechte-Register.
+- **M2 Kampagnen-Monitor** (Content Rewards + clyper.io, direkte Links, `./clips campaigns join`).
+- **M3 Discovery** Twitch und Kick live geprüft (Kick-Kategorie „Grand Theft Auto VI (GTA)“, ID 13155), Outreach-CSV 10 Uhr.
+- **M4 Ingest:** Mitschnitt (nur Kampagnen, D2), offizieller Twitch-Weg per Editor-Rolle für deutsche Streamer, lokale Dateien, Plattenwächter.
+- **M5 Signale:** Chat (live geprüft), Lautheit, Zuschauer-Clips, Fusion; Abnahme bestanden.
+- **M6 Redaktion:** Haiku-Vorfilter, Sonnet-Chefredakteur mit Standbildern, Live-Probe erfolgreich; Groq-Transkription live geprüft.
+- **M7 Renderer:** drei Layouts, Wort-Captions, Hook, Credit, „Werbung“, −14 LUFS; Abnahme bestanden (6–15 s je Clip).
+- **M8 Gate:** 11 Prüfungen, Freigabe per Telegram-Video, `/auto` und `/review`.
+- **M9 Publisher:** Zernio-Adapter, Takt/Warm-up/Ruhezeiten, Einreichung per Telegram mit Frist; Testbetrieb (`publish.live: false`).
+- **M11 Betrieb:** launchd-Autostart (`./clips service install`), Log-Rotation, tägliches Backup, Runbook.
+- Andy: Kampagne 14 (Expedia × IShowSpeed) beigetreten; Groq und Kick eingerichtet.
+- 121 Tests grün.
 
 ## Nicht geprüft
-- Kick-Discovery gegen die echte API (Zugangsdaten fehlen noch).
+- Zernio gegen die echte API (Schlüssel und Konten fehlen noch); Feldnamen aus der Doku, Konto-ID-Feld (`_id` vs. `accountId`) beim ersten `./clips accounts sync` prüfen.
+- Offizieller Twitch-Weg live (braucht `./clips twitch connect` und einen Streamer mit Editor-Rolle).
+- Mitschnitt mit echtem Stream (erst mit aktiver Kampagnen-Erlaubnis für einen Twitch/Kick-Streamer).
+- Ende-zu-Ende an einem echten GTA-6-Moment (ab Release).
 
-## Nächster Schritt (Block 2, Di)
-- M4 Ingest: `local_file`, `official_twitch`, `recorder` (streamlink-Ringpuffer, 60-s-Segmente, 3 parallel), Plattenwächter.
-- M5 Signale: Audio-Lautheit + Twitch-Zuschauer-Clips, danach Chat; Kandidaten.
-- OAuth-Onboarding für Streamer mit direkter Erlaubnis (Twitch).
+## Nächster Schritt
+- Mi: Zernio + Konten verbinden → `./clips accounts sync` → Ende-zu-Ende-Test im Testbetrieb (YouTube privat, TikTok Entwurf).
+- Danach Andys Freigabe für echtes Posten (`publish.live: true`).
+- Nach dem Launch: übersetzte Varianten, M10 Analytics und Lernschleife, streamclipping.ai.
 
 ## Blocker / Wartet auf Andy
-- Notbremse lösen: in Telegram `/resume` → Knopf „Notbremse lösen“.
-- Groq, Kick, Zernio, 6 Accounts, Content Rewards bis Di-Abend (`docs/EINRICHTUNG.md`).
+- Autostart einrichten (`./clips service install`) – Freigabe offen.
+- Zernio, sechs Konten, Content Rewards (Social-Konten verifizieren), Twitch-Account verbinden.
+- Outreach an deutsche Streamer mit Bitte um Editor-Rolle.
 
 ## Meilensteine
 | Meilenstein | Status |
 |---|---|
 | M0 Fundament | fertig und abgenommen |
-| M1 Rechte-Register | fertig (OAuth-Onboarding → Block 2) |
+| M1 Rechte-Register | fertig |
 | M2 Kampagnen-Monitor | fertig (streamclipping.ai fehlt) |
-| M3 Discovery | fertig (Kick ungetestet live) |
-| M4 Ingest | offen |
-| M5 Signale | offen |
-| M6 Redaktion | offen |
-| M7 Renderer | offen |
-| M8 Gate | offen |
-| M9 Publisher | offen |
-| M10 Analytics | später |
-| M11 Betrieb | Runbook begonnen, launchd in Block 4 |
+| M3 Discovery | fertig, live geprüft |
+| M4 Ingest | fertig (live erst mit Erlaubnis) |
+| M5 Signale | fertig, abgenommen |
+| M6 Redaktion | fertig, API live geprüft |
+| M7 Renderer | fertig, abgenommen |
+| M8 Gate | fertig |
+| M9 Publisher | fertig (Zernio live ungetestet, Testbetrieb) |
+| M10 Analytics | nach dem Launch |
+| M11 Betrieb | fertig (Autostart wartet auf Freigabe) |

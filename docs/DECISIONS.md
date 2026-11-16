@@ -66,6 +66,17 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Plattenwächter alle 5 min: Ringpuffer 2 h, unter 15 % frei älteste Segmente löschen (jüngste 10 min bleiben), unter 8 % Mitschnitt pausieren + Telegram, Clips nach 14 Tagen löschen.
 - OAuth-Tokens verschlüsselt (Fernet) in `data/tokens/`, Schlüssel daneben; beides gitignored und für Claude gesperrt.
 
+### M5–M11 (17.11.)
+- **Signale:** Twitch-Chat anonym über IRC (nur Zählungen, keine Texte gespeichert), Chat 7 s zurückverschoben (Stream-Verzögerung + Reaktionszeit), Lautheit je Sekunde (EBU R128, momentan) aus fertigen Segmenten, Zuschauer-Clips über Get Clips (Moment = VOD-Offset bzw. Erstellzeit − Anteil der Dauer). z-Werte mit Mindeststreuung, damit ruhige Phasen keine Scheinspitzen erzeugen. Kandidat = [Spitze − 30 s, Spitze + 15 s], frühestens 90 s nach dem Moment.
+- **Redaktion:** Strukturausgabe per `output_config.format` (kein erzwungenes `tool_choice`, kein `temperature`); Haiku `effort: low`, Sonnet `effort: medium`. Ohne Transkript entfällt der Vorfilter, der Chefredakteur bekommt den Hinweis „Risiken im Zweifel hoch“. Offizielle Twitch-Clips werden erst für Kandidaten erzeugt (erscheinen öffentlich im Kanal des Streamers).
+- **Übersetzte Varianten** (EN-Untertitel für DE-Streamer usw.) sind noch nicht gebaut; gerendert wird die Originalsprache. Folgt nach dem Launch, nur mit `translation_allowed`.
+- **Renderer:** drei Layouts; Chatfenster (per Sonnet erkannt) wird immer herausgeschnitten; Stile/Hook-Position je Clip zufällig, aber reproduzierbar (Seed = Kandidat).
+- **Gate:** 11 Prüfungen (Schritt 3 des Handoffs ist in „format“ und „required_fields“ geteilt). Musikrisiko 0,3–0,5 → Prüfung durch Andy. Hassrede-Wortliste bewusst kurz, Redaktion bewertet zusätzlich.
+- **Freigabe:** Clips kommen als Video in Telegram (max. 50 MB). `/auto` und `/review` schalten den Modus; der Wechsel auf Automatik bleibt Andys Entscheidung (D5: < 5 % Ablehnung über 50 Clips).
+- **Publisher:** Geplant wird lokal, gesendet mit `publishNow` – so hält `/stop` jeden noch nicht gesendeten Post. Idempotenzschlüssel = UUID5(Clip, Konto). Ruhezeiten: DE 1–7 Uhr, EN 6–13 Uhr (Berliner Zeit = US-Nacht). Bezahlte Clips: „Werbung |“/„Ad |“ in Titel und Beschreibung, TikTok `commercial_content_type: brand_content`, Instagram `isPaidPartnership` (nur mit Facebook Login), YouTube ohne Feld → nur Bild + Text.
+- **Testbetrieb `publish.live: false`** (CLAUDE.md: kein Posten auf echten Konten ohne Andys Freigabe): YouTube privat, TikTok als Entwurf ins Creator-Postfach, Instagram übersprungen. Umschalten auf `true` erst nach ausdrücklicher Freigabe durch Andy.
+- **Betrieb:** Startskript `./clips` (uv war im Terminal nicht im PATH). Autostart per launchd-Agent `com.andy.gta6clips` (`./clips service install`), Log-Rotation 10 MB × 5, tägliches DB-Backup 4 Uhr (7 Stück).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
