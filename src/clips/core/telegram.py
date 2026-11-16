@@ -75,6 +75,22 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             conn.execute("UPDATE clips SET approved_by = NULL, gate_passed = 0 WHERE id = ?", (item_id,))
         audit(conn, ACTOR, f"review.{action}", f"clip:{item_id}", action)
         return f"Clip #{item_id}: {'freigegeben' if action == 'approve' else 'abgelehnt'}."
+    if kind == "camp" and action in ("join", "ignore"):
+        row = conn.execute("SELECT * FROM campaigns WHERE id = ?", (item_id,)).fetchone()
+        if row is None:
+            return f"Kampagne #{item_id} nicht gefunden."
+        if action == "ignore":
+            conn.execute("UPDATE campaigns SET status = 'rejected' WHERE id = ?", (item_id,))
+            audit(conn, ACTOR, "campaign.ignore", f"campaign:{item_id}", "rejected")
+            return f"Kampagne #{item_id} ignoriert."
+        if row["status"] in ("seen", "rejected"):
+            conn.execute("UPDATE campaigns SET status = 'joined' WHERE id = ?", (item_id,))
+        audit(conn, ACTOR, "campaign.join", f"campaign:{item_id}", "joined")
+        return (
+            f"Kampagne #{item_id} als beigetreten vermerkt. Noch nichts wird gepostet.\n"
+            f"Jetzt die Regeln aus dem Briefing eintragen (Terminal):\n"
+            f"uv run clips campaigns join {item_id}"
+        )
     if kind == "perm" and action == "confirm":
         try:
             registry.confirm(conn, item_id, actor=ACTOR)

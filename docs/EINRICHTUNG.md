@@ -43,10 +43,11 @@ Die Datei nie verschicken, nicht in Chats kopieren. Claude liest sie nicht – s
   - OAuth Redirect URLs: `http://localhost:8765/oauth/twitch/callback`
   - Category: **Application Integration**
   - Client Type: **Confidential**
+  - Meldung „Weiterleitungs-URIs müssen das HTTPS-Protokoll nutzen“: meist kommt sie von der **leeren zweiten Zeile** → dort „Entfernen“ klicken. Bleibt die Meldung, stattdessen `https://localhost:8765/oauth/twitch/callback` eintragen (Claude stellt den Code darauf um).
 - [ ] Erstellen → **Manage** → Client-ID kopieren → `TWITCH_CLIENT_ID`; **New Secret** → `TWITCH_CLIENT_SECRET`.
 
 ### 1.4 Mac vorbereiten
-- [ ] **Docker Desktop** starten (Programme → Docker). Einstellungen → Resources → Memory **4 GB** → Apply.
+- Docker brauchst du **nicht** zu installieren: Die Pipeline läuft direkt auf dem Mac (siehe `docs/DECISIONS.md`).
 - [ ] Systemeinstellungen → **Batterie** (bzw. Energie) → „Automatischen Ruhezustand verhindern, wenn das Display aus ist“ **an**. Mac ab Mittwoch am Netzteil lassen.
 - [ ] Mindestens **40 GB frei** halten (aktuell 48 GB – passt).
 

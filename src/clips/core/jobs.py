@@ -29,6 +29,13 @@ def enqueue(
     return cur.lastrowid
 
 
+def ensure_scheduled(conn: sqlite3.Connection, kind: str, run_at: datetime | None = None) -> int | None:
+    """Für wiederkehrende Jobs: legt einen an, wenn noch keiner dieser Art wartet."""
+    if conn.execute("SELECT 1 FROM jobs WHERE kind = ? AND status = ?", (kind, PENDING)).fetchone():
+        return None
+    return enqueue(conn, kind, {}, run_at)
+
+
 def claim_next(conn: sqlite3.Connection, now: datetime | None = None) -> sqlite3.Row | None:
     """Holt atomar den ältesten fälligen Job und markiert ihn als laufend."""
     return conn.execute(

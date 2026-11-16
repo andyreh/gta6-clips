@@ -12,14 +12,17 @@ import typer
 
 from clips.core import flags
 from clips.core.config import ROOT, load_config, load_env
-from clips.core.db import open_db
+from clips.core.db import iso, open_db
 from clips.core.logs import setup_logging
 from clips.core.status import rights_text, status_text
 from clips.rights import registry
+from clips.rights.rules import TARGET_PLATFORMS, json_list
 
 app = typer.Typer(no_args_is_help=True, help="GTA-6-Clip-Pipeline")
 rights_app = typer.Typer(no_args_is_help=True, help="Rechte-Register (fail-closed)")
+campaigns_app = typer.Typer(no_args_is_help=True, help="Kampagnen-Monitor")
 app.add_typer(rights_app, name="rights")
+app.add_typer(campaigns_app, name="campaigns")
 
 ACTOR = "andy:cli"
 
@@ -222,6 +225,110 @@ def import_cmd(path: Path = typer.Argument(ROOT / "config" / "seed.yaml")) -> No
     except Exception as exc:
         _fail(exc)
     typer.echo(f"Neu: {result['added']}, schon vorhanden: {result['skipped']}, Sperrliste: {result['blocklist']}")
+
+
+# ---------------------------------------------------------------- Kampagnen
+
+
+@campaigns_app.command("list")
+def campaigns_list(all_: bool = typer.Option(False, "--all", help="auch Kampagnen ohne Treffer")) -> None:
+    _, conn = _ctx()
+    q = "SELECT * FROM campaigns" + ("" if all_ else " WHERE match_reason IS NOT NULL") + " ORDER BY id"
+    for c in conn.execute(q):
+        rate = f"{c['rate_per_1k_usd']:.2f}$/1k" if c["rate_per_1k_usd"] is not None else "-"
+        typer.echo(f"#{c['id']:>3} {c['status']:<9} {c['source']:<15} {rate:<9} {c['title'][:50]}  [{c['match_reason'] or ''}]")
+
+
+@campaigns_app.command("poll")
+def campaigns_poll() -> None:
+    """Einmal alle Quellen prüfen; Meldungen erscheinen hier statt in Telegram."""
+    from clips.campaigns import monitor
+
+    _, conn = _ctx()
+
+    async def show(text: str, buttons: list[tuple[str, str]]) -> None:
+        typer.echo("---\n" + text)
+
+    stats = asyncio.run(monitor.poll(conn, show))
+    typer.echo(f"=== gesehen {stats['seen']}, neu {stats['new']}, Meldungen {stats['alerts']}")
+
+
+@campaigns_app.command("join")
+def campaigns_join(campaign_id: int) -> None:
+    """Geführter Dialog nach dem Beitritt: Regeln eintragen → Erlaubnis-Entwurf → bestätigen."""
+    cfg, conn = _ctx()
+    c = conn.execute("SELECT * FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
+    if c is None:
+        _fail(RuntimeError(f"Kampagne #{campaign_id} nicht gefunden"))
+    typer.echo(f"Kampagne #{c['id']}: {c['title']} ({c['source']})\nLink: {c['url']}\n")
+    typer.echo("Trag die Regeln aus dem Briefing der Kampagne ein. Enter übernimmt den Vorschlag.\n")
+
+    ask = typer.prompt
+    streamer = ask("Streamer (plattform:login, z. B. twitch:kaicenat)")
+    try:
+        s = registry.find_streamer(conn, streamer)
+    except registry.RightsError:
+        platform, _, login = streamer.partition(":")
+        if not login or not typer.confirm(f"{streamer} ist nicht im Register. Anlegen?", default=True):
+            raise typer.Exit(1)
+        registry.add_streamer(conn, platform, login, status="watch", actor=ACTOR)
+        s = registry.find_streamer(conn, streamer)
+
+    platforms = ",".join(json_platforms(c["platforms"])) or "tiktok,youtube,instagram"
+    targets = ask("Erlaubte Zielplattformen", default=platforms)
+    languages = ask("Sprache der Clips (en/de)", default="en")
+    ingest = ask("Ingest (recorder = Mitschnitt, official = Twitch-Clip-API)", default="recorder")
+    hashtags = ask("Pflicht-Hashtags, kommagetrennt (z. B. #KaiCenat)", default="", show_default=False)
+    credit = ask("Pflicht-Credit (z. B. @kaicenat)", default=s["credit_handle"] or "")
+    description = ask("Pflichttext in der Beschreibung", default="", show_default=False)
+    footage_from = ask("Footage erlaubt ab (JJJJ-MM-TT, leer = ohne Grenze)", default="", show_default=False)
+    footage_until = ask("Footage erlaubt bis (leer = ohne Grenze)", default="", show_default=False)
+    valid_until = ask("Kampagne läuft bis (leer = offen)", default="", show_default=False)
+    forbidden = ask("Verbote, kommagetrennt (negative_portrayal, logos, …)", default="", show_default=False)
+    geo = ask("Publikums-Vorgabe (z. B. >=50% US/CA/UK/AU/NZ)", default="", show_default=False)
+    deadline = typer.prompt("Einreichungsfrist in Minuten", default=30, type=int)
+    min_views = typer.prompt("Mindest-Views für Auszahlung (0 = keine)", default=0, type=int)
+    ai_forbidden = typer.confirm("Verbietet die Kampagne „AI-generated content“?", default=False)
+    evidence = ask("Screenshot des Briefings (Pfad, leer = nur Link)", default="", show_default=False)
+
+    try:
+        path = registry.store_evidence(Path(evidence).expanduser(), cfg.data_path / "evidence") if evidence else None
+        conn.execute(
+            "UPDATE campaigns SET status = CASE WHEN status IN ('seen','rejected') THEN 'joined' ELSE status END, "
+            "submit_deadline_minutes = ?, min_views_threshold = ?, audience_geo_rule = ?, language_rule = ?, "
+            "ai_content_forbidden = ?, ends_at = ? WHERE id = ?",
+            (deadline, min_views or None, geo or None, languages, int(ai_forbidden),
+             _iso_or_none(_when(valid_until, cfg.timezone)), campaign_id),
+        )
+        pid = registry.add_permission(
+            conn, s["id"], "campaign", _csv(targets), _csv(languages), _csv(ingest),
+            evidence_path=path, evidence_url=c["url"], campaign_id=campaign_id,
+            valid_until=_when(valid_until, cfg.timezone),
+            footage_from=_when(footage_from, cfg.timezone), footage_until=_when(footage_until, cfg.timezone),
+            credit_text=credit or None, required_hashtags=_csv(hashtags), required_description=description or None,
+            forbidden=_csv(forbidden), notes=f"aus Kampagne #{campaign_id}", actor=ACTOR,
+        )
+    except Exception as exc:
+        _fail(exc)
+    if ai_forbidden:
+        typer.secho("Hinweis: KI-Verbot → das Gate postet für diese Kampagne nichts automatisch, es meldet nur.", fg="yellow")
+    typer.echo(f"Erlaubnis #{pid} als Entwurf angelegt.")
+    if typer.confirm("Jetzt bestätigen und die Kampagne aktivieren?", default=False):
+        try:
+            registry.confirm(conn, pid, actor=ACTOR)
+        except Exception as exc:
+            _fail(exc)
+        typer.secho(f"Kampagne #{campaign_id} ist aktiv, Erlaubnis #{pid} gilt.", fg="green")
+    else:
+        typer.echo(f"Später aktivieren: uv run clips rights confirm {pid}")
+
+
+def json_platforms(value: Optional[str]) -> list[str]:
+    return [p for p in json_list(value) if p in TARGET_PLATFORMS]
+
+
+def _iso_or_none(dt: Optional[datetime]) -> Optional[str]:
+    return iso(dt) if dt else None
 
 
 if __name__ == "__main__":

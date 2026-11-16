@@ -17,7 +17,7 @@ Stand: Mo, 16.11.2026, spät abends · Release: Do, 19.11.2026, 00:00 Uhr
 - Anleitungen: `docs/EINRICHTUNG.md` (Accounts, Schlüssel), `docs/RUNBOOK.md` (Betrieb).
 
 ## Nicht geprüft
-- Docker-Build und Bot-Abnahme („Bot antwortet“): Docker Desktop läuft nicht, Telegram-Token fehlt noch.
+- Bot-Abnahme („Bot antwortet“): Telegram-Token fehlt noch. Docker-Build ungetestet (für den Mac-Betrieb nicht nötig).
 
 ## Nächster Schritt (Block 2, Di)
 - M2 Kampagnen-Monitor (Content Rewards, clyper.io; streamclipping.ai vorher prüfen).
@@ -28,7 +28,7 @@ Stand: Mo, 16.11.2026, spät abends · Release: Do, 19.11.2026, 00:00 Uhr
 ## Blocker / Wartet auf Andy
 - **D2**: ausdrückliches Ja/Nein zum streamlink-Mitschnitt.
 - `.env`: Telegram, Anthropic, Twitch heute; Groq, Kick, Zernio bis Di (Anleitung `docs/EINRICHTUNG.md`).
-- Docker Desktop starten (4 GB RAM), Ruhezustand aus.
+- Ruhezustand aus (Docker entfällt: Betrieb nativ auf dem Mac, launchd in Block 4).
 - 6 Accounts + Zernio + Content Rewards bis Di-Abend.
 
 ## Meilensteine

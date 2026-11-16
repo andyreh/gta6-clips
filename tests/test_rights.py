@@ -133,9 +133,17 @@ def test_wrong_source_platform_denied(conn):
 
 def test_recorder_needs_global_switch(conn):
     sid = streamer(conn)
-    perm(conn, sid, ingest_modes=["official", "recorder"])
+    perm(conn, sid, kind="campaign", campaign_id=campaign(conn), ingest_modes=["official", "recorder"])
     assert not chk(conn, sid, ingest_mode="recorder").allowed
     assert chk(conn, sid, ingest_mode="recorder", allow_recorder=True).allowed
+
+
+def test_recorder_only_for_campaigns(conn):
+    sid = streamer(conn)
+    perm(conn, sid, ingest_modes=["official", "recorder"])  # direct_written
+    d = chk(conn, sid, ingest_mode="recorder", allow_recorder=True)
+    assert not d.allowed and "Kampagnen" in d.reason
+    assert chk(conn, sid, ingest_mode="official", allow_recorder=True).allowed
 
 
 def test_recorder_needs_permission_even_with_switch(conn):
@@ -196,13 +204,20 @@ def test_db_error_denied(conn):
 def test_campaign_must_be_active(conn):
     sid = streamer(conn)
     cid = campaign(conn, status="joined")
-    perm(conn, sid, kind="campaign", campaign_id=cid)
-    assert not chk(conn, sid).allowed
-    conn.execute("UPDATE campaigns SET status = 'active' WHERE id = ?", (cid,))
+    perm(conn, sid, kind="campaign", campaign_id=cid)  # Bestätigen aktiviert die Kampagne
     d = chk(conn, sid)
     assert d.allowed and d.rules.disclosure_required and d.rules.campaign_id == cid
-    conn.execute("UPDATE campaigns SET status = 'exhausted' WHERE id = ?", (cid,))
-    assert not chk(conn, sid).allowed
+    for status in ("joined", "exhausted", "ended", "seen"):
+        conn.execute("UPDATE campaigns SET status = ? WHERE id = ?", (status, cid))
+        assert not chk(conn, sid).allowed
+
+
+def test_confirm_refuses_dead_campaign(conn):
+    sid = streamer(conn)
+    cid = campaign(conn, status="exhausted")
+    pid = perm(conn, sid, confirm=False, kind="campaign", campaign_id=cid)
+    with pytest.raises(RightsError):
+        registry.confirm(conn, pid)
 
 
 def test_campaign_forces_disclosure(conn):

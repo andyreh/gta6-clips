@@ -5,8 +5,9 @@ timezone: "Europe/Berlin"
 data_dir: data
 
 # D1: lokal auf dem Mac -> Puffer verkleinert (ca. 18 GB statt 55 GB)
-# D2: allow_recorder bleibt false, bis Andy es ausdrücklich auf true setzt.
-ingest: { allow_recorder: false, buffer_hours: 2, max_parallel: 3, allow_youtube_download: false }
+# D2: von Andy am 16.11.2026 ausdrücklich freigegeben, nur für Kampagnen-Streams
+#     (rights.check erlaubt recorder nur bei Erlaubnissen der Art "campaign").
+ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, allow_youtube_download: false }
 signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15] }
 editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 60 }
 gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15 }

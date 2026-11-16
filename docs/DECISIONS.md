@@ -10,7 +10,7 @@ Weicht die offizielle Doku von der Recherche (`01_KONZEPT.md`, Handoff Abschnitt
 | # | Thema | Voreinstellung (gilt ohne Antwort) | Antwort Andy |
 |---|---|---|---|
 | D1 | Laufort | Linux-Server, Docker Compose | **Lokal auf dem Mac** (16.11.) |
-| D2 | streamlink-Mitschnitt für Kampagnen | Nein (`ingest.allow_recorder: false`) | **offen** – Andy neigt zu Ja, ausdrückliche Freigabe steht aus |
+| D2 | streamlink-Mitschnitt für Kampagnen | Nein (`ingest.allow_recorder: false`) | **Ja, nur für Kampagnen-Streams** (16.11., Andy: „bitte schalte streamlink-mitschnitt für kampagnen streams frei“). `allow_recorder: true`; `rights.check` erlaubt `recorder` nur bei Erlaubnissen der Art `campaign`, die ihn ausdrücklich in `ingest_modes` führen. Risiko (Sperre von Twitch-Account/Heim-IP) ist Andy bekannt. |
 | D3 | Accounts (Handles, Plattform, Sprache, mit Zernio verbunden?) | 6 Accounts: EN/DE × TikTok/YouTube/Instagram | 6 Accounts, Andy legt sie nach `docs/EINRICHTUNG.md` an |
 | D4 | Posting-Dienst Zernio | Ja | **Ja** |
 | D5 | Freigabe-Modus per Telegram | Ja, bis < 5 % Ablehnungen über 50 Clips | **Ja** |
@@ -21,8 +21,8 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 
 ### Folgen aus D1 (lokal auf dem Mac)
 - Ringpuffer verkleinert: `buffer_hours: 2`, `max_parallel: 3` → ca. 18 GB statt 55 GB. Plattenwächter wie geplant (unter 15 % frei aufräumen, unter 8 % Pause).
-- Docker Desktop auf dem Mac: der Pipeline-Container bekommt höchstens 4 GB RAM. Daten liegen als Bind-Mount in `./data`.
-- Der Mac darf nicht schlafen: Netzteil, „Ruhezustand verhindern“, Container startet mit `restart: unless-stopped`.
+- **Betrieb nativ statt Docker (16.11.):** Auf dem Mac läuft die Pipeline direkt mit `uv run clips run`, Autostart und Neustart nach Absturz über launchd (wird vor dem Go-live in Block 4 eingerichtet). Gründe: Apples Hardware-Videoencoder (`h264_videotoolbox`, in ffmpeg-full vorhanden) ist nur nativ nutzbar und rendert deutlich schneller; keine Linux-VM, die 1–2 GB der 8 GB RAM belegt; ffmpeg mit libass ist schon installiert. Dockerfile und Compose bleiben im Repo für einen späteren Umzug auf einen Server. Colima ist per Homebrew vorhanden und wäre der Ausweichweg für Docker auf dem Mac (kein Docker Desktop nötig).
+- Der Mac darf nicht schlafen: Netzteil, „Ruhezustand verhindern“; launchd startet den Prozess bei Absturz neu.
 - Kein öffentlicher HTTPS-Endpunkt → Kick-Chat-Webhooks erst später (z. B. über einen Tunnel). Kick im MVP nur Discovery + Audio.
 - OAuth-Rückleitungen laufen über `http://localhost:8765/...`.
 

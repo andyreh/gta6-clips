@@ -175,6 +175,8 @@ def _permission_mismatch(
         return f"Sprache {language} nicht erlaubt"
     if ingest_mode not in json_list(p["ingest_modes"]):
         return f"Ingest-Modus {ingest_mode} nicht erlaubt"
+    if ingest_mode == "recorder" and p["kind"] != "campaign":
+        return "Mitschnitt nur für Kampagnen-Streams (D2)"
     if p["kind"] == "campaign":
         if p["campaign_id"] is None:
             return "Kampagnen-Erlaubnis ohne Kampagne"
@@ -366,10 +368,17 @@ def confirm(conn: sqlite3.Connection, permission_id: int, actor: str = "andy") -
     streamer = conn.execute("SELECT * FROM streamers WHERE id = ?", (p["streamer_id"],)).fetchone()
     if _on_blocklist(conn, streamer):
         raise RightsError("Streamer steht auf der Sperrliste – erst dort entfernen")
+    if p["kind"] == "campaign":
+        camp = conn.execute("SELECT status FROM campaigns WHERE id = ?", (p["campaign_id"],)).fetchone()
+        if camp is None or camp["status"] in ("exhausted", "ended", "rejected"):
+            raise RightsError(f"Kampagne nicht nutzbar ({camp['status'] if camp else 'fehlt'})")
     conn.execute("BEGIN")
     try:
         conn.execute("UPDATE permissions SET confirmed_by_owner_at = ? WHERE id = ?", (iso(utcnow()), permission_id))
         conn.execute("UPDATE streamers SET status = 'allowed' WHERE id = ?", (p["streamer_id"],))
+        if p["kind"] == "campaign":
+            # Bestätigen heißt: Andy ist beigetreten und hat die Regeln eingetragen → Kampagne aktiv
+            conn.execute("UPDATE campaigns SET status = 'active' WHERE id = ?", (p["campaign_id"],))
         audit(conn, actor, "rights.confirm", f"permission:{permission_id}", "active")
         conn.execute("COMMIT")
     except Exception:

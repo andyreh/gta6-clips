@@ -6,15 +6,13 @@ import asyncio
 import logging
 import signal
 
+from clips.campaigns import monitor
 from clips.core import jobs
 from clips.core.config import Config, secret
 from clips.core.db import open_db
 from clips.core.telegram import build_app, notify
 
 log = logging.getLogger(__name__)
-
-# Job-Handler werden von den Modulen M2 ff. hier registriert.
-HANDLERS: dict[str, jobs.Handler] = {}
 
 
 async def run(cfg: Config) -> None:
@@ -35,9 +33,17 @@ async def run(cfg: Config) -> None:
         await tg.updater.start_polling(drop_pending_updates=True)
         await notify(tg, chat_id, "Pipeline gestartet. /status für den Zustand.")
         log.info("started")
+
+        async def send(text: str, buttons: list[tuple[str, str]]) -> None:
+            await notify(tg, chat_id, text, buttons)
+
+        handlers: dict[str, jobs.Handler] = {
+            monitor.JOB_KIND: monitor.make_handler(conn, send),
+        }
+        jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         worker = asyncio.create_task(
             jobs.worker(
-                conn, HANDLERS, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,
+                conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,
                 cfg.jobs.backoff_base_s, stop_event,
             )
         )
