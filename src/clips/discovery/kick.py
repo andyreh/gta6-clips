@@ -49,12 +49,17 @@ class KickClient:
         raise ApiError(f"Kick {path}: nicht autorisiert")
 
     def category_ids(self, names: list[str]) -> list[int]:
-        """Exakte (Groß-/Kleinschreibung egal) Namenstreffer über /v2/categories?name=."""
+        """Namenstreffer über /v2/categories?name= (Kick hängt teils „ (GTA)“ an, z. B. „Grand Theft Auto VI (GTA)“)."""
         wanted = {n.lower() for n in names}
+
+        def match(cat: str) -> bool:
+            cat = cat.lower()
+            return cat in wanted or any(cat.startswith(n + " (") for n in wanted)
+
         ids: list[int] = []
         for name in names:
             for c in self.get("/v2/categories", [("name", name), ("limit", "100")]).get("data") or []:
-                if c.get("name", "").lower() in wanted and c["id"] not in ids:
+                if match(c.get("name", "")) and c["id"] not in ids:
                     ids.append(int(c["id"]))
         return ids
 

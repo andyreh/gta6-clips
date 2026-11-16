@@ -6,6 +6,7 @@ import sqlite3
 
 from clips.core import costs, flags
 from clips.core.config import Config
+from clips.core.kinds import MODE_AUTO_FLAG
 from clips.core.db import utcnow
 from clips.rights import registry
 
@@ -18,7 +19,7 @@ def status_text(conn: sqlite3.Connection, cfg: Config) -> str:
     spent = costs.spent_today_eur(conn, cfg)
     active = sum(1 for p in registry.list_permissions(conn) if registry.permission_state(p) == "aktiv")
     return "\n".join([
-        f"Modus: {cfg.mode} · Posten: {posting}",
+        f"Modus: {'auto' if flags.is_set(conn, MODE_AUTO_FLAG) else cfg.mode} · Posten: {posting}",
         f"Kosten heute: {spent:.2f} € von {cfg.costs.daily_limit_eur:.2f} €",
         f"Aktive Erlaubnisse: {active}",
         "Jobs: " + (", ".join(f"{k} {v}" for k, v in sorted(jobs.items())) or "keine"),

@@ -12,13 +12,13 @@ from clips.core import jobs
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.core.db import iso
+from clips.core.kinds import GATE_JOB
 from clips.editor import media as cmedia
 from clips.editor.llm import LLM, BudgetExceeded
 from clips.editor.pipeline import RENDER_JOB, permitted
 from clips.render import captions, layout
 from clips.render import ffmpeg as rf
 
-GATE_JOB = "gate.clip"
 STYLE_KEYS = tuple(captions.STYLES)
 
 

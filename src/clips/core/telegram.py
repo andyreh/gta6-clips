@@ -14,9 +14,10 @@ from zoneinfo import ZoneInfo
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, filters
 
-from clips.core import flags
+from clips.core import flags, jobs
 from clips.core.audit import audit
 from clips.core.config import Config
+from clips.core.kinds import MODE_AUTO_FLAG, PUBLISH_JOB
 from clips.core.status import daily_report_text, rights_text, status_text
 from clips.rights import registry
 
@@ -27,7 +28,8 @@ RELEASE_STOP = "release_stop"
 
 HELP = (
     "/status – Zustand\n/pause – Posts anhalten\n/resume – weitermachen\n"
-    "/stop – Notbremse (sofort alles anhalten, überlebt Neustarts)\n/rights – Erlaubnisse"
+    "/stop – Notbremse (sofort alles anhalten, überlebt Neustarts)\n/rights – Erlaubnisse\n"
+    "/auto – Automatik (ohne Freigabe)\n/review – Freigabe-Modus"
 )
 
 
@@ -47,6 +49,12 @@ def handle_command(conn: sqlite3.Connection, cfg: Config, command: str) -> tuple
             return "Die Notbremse ist aktiv. Wirklich lösen?", [("Notbremse lösen", RELEASE_STOP)]
         flags.resume(conn, ACTOR)
         return "Fortgesetzt. Posten ist wieder erlaubt.", []
+    if command == "auto":
+        flags.set_flag(conn, MODE_AUTO_FLAG, True, ACTOR)
+        return "Automatik an: Clips, die das Gate bestehen, werden ohne Rückfrage gepostet. Zurück mit /review.", []
+    if command == "review":
+        flags.set_flag(conn, MODE_AUTO_FLAG, False, ACTOR)
+        return "Freigabe-Modus an: jeder Clip kommt vorher zu dir.", []
     if command == "status":
         return status_text(conn, cfg), []
     if command == "rights":
@@ -69,12 +77,19 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
     if kind == "clip" and action in ("approve", "reject"):
         if conn.execute("SELECT 1 FROM clips WHERE id = ?", (item_id,)).fetchone() is None:
             return f"Clip #{item_id} nicht gefunden."
+        if conn.execute("SELECT 1 FROM audit_log WHERE action LIKE 'review.%' AND subject = ?",
+                        (f"clip:{item_id}",)).fetchone():
+            return f"Clip #{item_id} ist schon entschieden."
         if action == "approve":
-            conn.execute("UPDATE clips SET approved_by = ? WHERE id = ?", (ACTOR, item_id))
+            conn.execute("UPDATE clips SET approved_by = ?, gate_passed = 1 WHERE id = ?", (ACTOR, item_id))
+            jobs.enqueue(conn, PUBLISH_JOB, {"clip_id": item_id})
         else:
             conn.execute("UPDATE clips SET approved_by = NULL, gate_passed = 0 WHERE id = ?", (item_id,))
         audit(conn, ACTOR, f"review.{action}", f"clip:{item_id}", action)
-        return f"Clip #{item_id}: {'freigegeben' if action == 'approve' else 'abgelehnt'}."
+        if action == "approve":
+            note = "" if flags.posting_allowed(conn) else " Posten ist gerade angehalten (/stop oder /pause)."
+            return f"Clip #{item_id}: freigegeben, wird nach Plan gepostet.{note}"
+        return f"Clip #{item_id}: abgelehnt."
     if kind == "camp" and action in ("join", "ignore"):
         row = conn.execute("SELECT * FROM campaigns WHERE id = ?", (item_id,)).fetchone()
         if row is None:
@@ -131,7 +146,7 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
     async def daily_report(context: ContextTypes.DEFAULT_TYPE) -> None:
         await context.bot.send_message(chat_id=chat_id, text=daily_report_text(conn, cfg))
 
-    for cmd in ("start", "help", "status", "pause", "resume", "stop", "rights"):
+    for cmd in ("start", "help", "status", "pause", "resume", "stop", "rights", "auto", "review"):
         app.add_handler(CommandHandler(cmd, on_command, filters=owner))
     app.add_handler(CallbackQueryHandler(on_callback))
     if app.job_queue is not None:
@@ -143,3 +158,10 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
 
 async def notify(app: Application, chat_id: int, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
     await app.bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard(buttons or []))
+
+
+async def send_video(app: Application, chat_id: int, path, caption: str, buttons: list[tuple[str, str]]) -> None:
+    """Clip-Vorschau (max. 50 MB über die Bot-API)."""
+    with open(path, "rb") as fh:
+        await app.bot.send_video(chat_id=chat_id, video=fh, caption=caption[:1024], supports_streaming=True,
+                                 reply_markup=keyboard(buttons), read_timeout=120, write_timeout=120)

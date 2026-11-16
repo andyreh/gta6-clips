@@ -13,6 +13,7 @@ from clips.core import jobs
 from clips.discovery import run as discovery
 from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
+from clips.gate import jobs as gate_jobs
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
 from clips.render import jobs as render_jobs
@@ -20,7 +21,7 @@ from clips.signals import jobs as signal_jobs
 from clips.signals.chat import ChatCounter, TwitchChat
 from clips.core.config import Config, secret
 from clips.core.db import open_db
-from clips.core.telegram import build_app, notify
+from clips.core.telegram import build_app, notify, send_video
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +48,9 @@ async def run(cfg: Config) -> None:
         async def send(text: str, buttons: list[tuple[str, str]]) -> None:
             await notify(tg, chat_id, text, buttons)
 
+        async def video(path, caption: str, buttons: list[tuple[str, str]]) -> None:
+            await send_video(tg, chat_id, path, caption, buttons)
+
         http = httpx.Client(timeout=30)
         recorder = Recorder(cfg, send)
         counter = ChatCounter()
@@ -61,6 +65,7 @@ async def run(cfg: Config) -> None:
             **signal_jobs.make_handlers(conn, cfg, chat, counter, twitch),
             **editor_jobs.make_handlers(conn, cfg, send, http),
             **render_jobs.make_handlers(conn, cfg),
+            **gate_jobs.make_handlers(conn, cfg, video, send),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
