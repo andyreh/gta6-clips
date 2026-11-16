@@ -43,6 +43,11 @@ class SignalsCfg(_Strict):
     weights: dict[str, float]
     min_peak_gap_s: int = 45
     window: tuple[int, int] = (-30, 15)
+    chat_lag_s: int = 7          # Zuschauer sehen den Stream verzögert und reagieren mit Abstand
+    min_score: float = 1.5       # Mindestwert des fusionierten Signals für einen Kandidaten
+    zscore_window_s: int = 1200  # gleitendes 20-Minuten-Fenster
+    min_history_s: int = 180
+    detect_delay_s: int = 90     # erst auswerten, wenn Segmente fertig und Chat nachgelaufen ist
 
 
 class EditorCfg(_Strict):
