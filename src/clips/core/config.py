@@ -112,6 +112,13 @@ class TelegramCfg(_Strict):
     daily_report_hour: int = 21
 
 
+class ToolsCfg(_Strict):
+    ffmpeg: str = "ffmpeg"
+    ffprobe: str = "ffprobe"
+    streamlink_quality: str = "best"
+    segment_s: int = 60
+
+
 class JobsCfg(_Strict):
     max_attempts: int = 5
     backoff_base_s: float = 30
@@ -134,6 +141,7 @@ class Config(_Strict):
     transcription: TranscriptionCfg = Field(default_factory=TranscriptionCfg)
     discovery: DiscoveryCfg = Field(default_factory=DiscoveryCfg)
     telegram: TelegramCfg = Field(default_factory=TelegramCfg)
+    tools: ToolsCfg = Field(default_factory=ToolsCfg)
     jobs: JobsCfg = Field(default_factory=JobsCfg)
 
     @property

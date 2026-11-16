@@ -21,4 +21,7 @@ discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft 
              interval_s: 120, gta_only: true, max_outreach_pages: 10,
              outreach: { languages: [de], min_viewers: 300, max_viewers: 5000, report_hour: 10 } }
 telegram: { daily_report_hour: 21 }
+# Lokal: ffmpeg-full (mit libass). Fehlt der Pfad, wird ffmpeg aus PATH genommen (z. B. im Container).
+tools: { ffmpeg: /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg, ffprobe: /opt/homebrew/opt/ffmpeg-full/bin/ffprobe,
+         streamlink_quality: "1080p60,1080p,best", segment_s: 60 }
 jobs: { max_attempts: 5, backoff_base_s: 30, poll_interval_s: 2 }

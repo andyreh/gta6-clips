@@ -57,6 +57,15 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Meldungen: „LIVE + erlaubt“ einmal je Stream; Hinweis bei `watch`-Streamern, die GTA 6 ohne aktive Erlaubnis streamen.
 - Outreach: deutsche Kanäle (Twitch + Kick) mit 300–5.000 Zuschauern, nicht im Register; tägliche CSV um 10 Uhr nach `data/outreach/` plus Telegram-Zusammenfassung. Versand bleibt manuell.
 
+### M4 Ingest (17.11.)
+- **Deutsche Streamer haben Vorrang (Andy, 17.11.: „vor allem zusätzlich auch deutsche Streamer clippen“).** Weg dafür: Der Streamer trägt Andys Twitch-Account als **Editor** ein (ein Klick im Creator-Dashboard). Andy verbindet seinen Account einmal per OAuth (`clips twitch connect`, Rückleitung localhost:8765). Damit gehen „Create Clip From VOD“ und „Get Clips Download“ (inkl. Hochformat) für alle Kanäle, bei denen er Editor ist. Eine Streamer-seitige App-Autorisierung bräuchte eine öffentliche Rückleitungsadresse und entfällt im MVP. Das Anschreiben bittet jetzt ausdrücklich um die Editor-Rolle.
+- Offizielle Clips sind max. 60 s; ohne gespeicherte VODs nur „Create Clip“ live (letzte Sekunden). Erzeugte Clips erscheinen öffentlich im Kanal des Streamers.
+- Kick-Streamer mit direkter Zustimmung: kein offizieller Clip-Weg → im MVP nicht clipbar, solange D2 auf Kampagnen beschränkt ist.
+- Mitschnitt: `streamlink --stdout … | ffmpeg -f segment` mit 60-s-Segmenten, Dateiname = Startzeit (UTC); Twitch-Werbung filtert streamlink selbst. Abgleich alle 30 s mit der Watchlist, erneute Rechteprüfung vor jedem Start, Neustart mit Wartezeit nach Abstürzen, Stopp sobald die Erlaubnis wegfällt.
+- Ausschneiden bildgenau über Segmentgrenzen (Neu-Kodierung), Lücken > 5 s → kein Clip.
+- Plattenwächter alle 5 min: Ringpuffer 2 h, unter 15 % frei älteste Segmente löschen (jüngste 10 min bleiben), unter 8 % Mitschnitt pausieren + Telegram, Clips nach 14 Tagen löschen.
+- OAuth-Tokens verschlüsselt (Fernet) in `data/tokens/`, Schlüssel daneben; beides gitignored und für Claude gesperrt.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

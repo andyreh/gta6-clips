@@ -18,7 +18,7 @@ from clips.discovery import LiveStream
 TEMPLATE = """Betreff: Kostenlose GTA-6-Clips von deinen Streams – darf ich?
 
 Hi {name}, ich baue gerade einen deutschen Kanal für GTA-6-Highlights (TikTok, Shorts, Reels) und würde gern die besten Momente aus deinen Streams als Kurzclips posten – immer mit deinem Namen im Bild und Link zu deinem Kanal, kostenlos für dich.
-Was ich brauche: ein kurzes „Ja“ von dir als Antwort auf diese Nachricht. Wenn du magst, kannst du zusätzlich meine Twitch-App autorisieren oder mich als Editor eintragen – dann nutze ich nur die offiziellen Twitch-Clip-Funktionen.
+Was ich brauche: ein kurzes „Ja“ von dir als Antwort auf diese Nachricht. Damit ich nur die offiziellen Twitch-Clip-Funktionen nutze, trag mich bitte zusätzlich als Editor ein (Creator-Dashboard → Einstellungen → Rollenverwaltung → Rolle hinzufügen → Editor: <dein Twitch-Name>). Das kannst du jederzeit wieder entfernen.
 Regeln, an die ich mich halte: keine Story-Spoiler, keine Cutscenes, nichts, was dich schlecht dastehen lässt; du kannst jeden Clip löschen lassen und die Erlaubnis jederzeit widerrufen.
 Passt das für dich? Gern auch mit Einschränkungen (nur bestimmte Plattformen, nur bestimmte Streams).
 Viele Grüße, Andy · <Impressum-Link>

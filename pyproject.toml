@@ -5,11 +5,13 @@ description = "GTA-6-Clip-Pipeline mit fail-closed Rechte-Gate"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "anthropic>=2.9",
+    "cryptography>=44",
     "httpx>=0.28",
     "pydantic>=2.14",
     "python-dotenv>=1.1",
     "python-telegram-bot[job-queue]>=22.8",
     "pyyaml>=6.0",
+    "streamlink>=7",
     "typer>=0.29",
 ]
 
@@ -31,5 +33,6 @@ packages = ["src/clips"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

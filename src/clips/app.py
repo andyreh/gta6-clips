@@ -11,6 +11,8 @@ import httpx
 from clips.campaigns import monitor
 from clips.core import jobs
 from clips.discovery import run as discovery
+from clips.ingest import jobs as ingest_jobs
+from clips.ingest.recorder import Recorder
 from clips.core.config import Config, secret
 from clips.core.db import open_db
 from clips.core.telegram import build_app, notify
@@ -41,12 +43,15 @@ async def run(cfg: Config) -> None:
             await notify(tg, chat_id, text, buttons)
 
         http = httpx.Client(timeout=30)
+        recorder = Recorder(cfg, send)
         handlers: dict[str, jobs.Handler] = {
             monitor.JOB_KIND: monitor.make_handler(conn, send),
             **discovery.make_handlers(conn, cfg, send, http),
+            **ingest_jobs.make_handlers(conn, cfg, send, recorder),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
+        ingest_jobs.schedule(conn)
         worker = asyncio.create_task(
             jobs.worker(
                 conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,
@@ -56,6 +61,7 @@ async def run(cfg: Config) -> None:
         await stop_event.wait()
         log.info("stopping")
         await worker
+        await recorder.stop_all(conn)
         http.close()
         await tg.updater.stop()
         await tg.stop()
