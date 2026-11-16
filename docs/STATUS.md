@@ -14,8 +14,11 @@ Stand: Di, 17.11.2026, kurz nach Mitternacht · Release: Do, 19.11.2026, 00:00 U
   Register, Priorität, „LIVE + erlaubt“-Meldungen, Watchlist für den Ingest, Outreach-CSV täglich 10 Uhr.
 - 72 Tests grün.
 
+- Notbremse abgenommen: `/stop` aus Telegram blieb nach Neustart aktiv (17.11.).
+- Kampagnen-Treffer verlinken direkt auf `contentrewards.com/c/campaigns/<id>`.
+- Projektnotiz im Second Brain angelegt (`03 Projects/GTA 6 Clips`), wird laufend mitgepflegt.
+
 ## Nicht geprüft
-- `/stop` über Telegram mit Neustart (wartet auf Andys Test in Telegram).
 - Kick-Discovery gegen die echte API (Zugangsdaten fehlen noch).
 
 ## Nächster Schritt (Block 2, Di)
@@ -24,13 +27,13 @@ Stand: Di, 17.11.2026, kurz nach Mitternacht · Release: Do, 19.11.2026, 00:00 U
 - OAuth-Onboarding für Streamer mit direkter Erlaubnis (Twitch).
 
 ## Blocker / Wartet auf Andy
-- In Telegram `/stop` testen (danach `/resume` → „Notbremse lösen“).
+- Notbremse lösen: in Telegram `/resume` → Knopf „Notbremse lösen“.
 - Groq, Kick, Zernio, 6 Accounts, Content Rewards bis Di-Abend (`docs/EINRICHTUNG.md`).
 
 ## Meilensteine
 | Meilenstein | Status |
 |---|---|
-| M0 Fundament | fertig (Notbremse-Test per Telegram offen) |
+| M0 Fundament | fertig und abgenommen |
 | M1 Rechte-Register | fertig (OAuth-Onboarding → Block 2) |
 | M2 Kampagnen-Monitor | fertig (streamclipping.ai fehlt) |
 | M3 Discovery | fertig (Kick ungetestet live) |
