@@ -106,6 +106,13 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             f"Jetzt die Regeln aus dem Briefing eintragen (Terminal):\n"
             f"./clips campaigns join {item_id}"
         )
+    if kind == "sub" and action == "submitted":
+        row = conn.execute("SELECT * FROM submissions WHERE id = ?", (item_id,)).fetchone()
+        if row is None:
+            return f"Einreichung #{item_id} nicht gefunden."
+        conn.execute("UPDATE submissions SET status = 'submitted', submitted_at = datetime('now') WHERE id = ?", (item_id,))
+        audit(conn, ACTOR, "submission.done", f"submission:{item_id}", "submitted")
+        return f"Einreichung #{item_id} als erledigt vermerkt."
     if kind == "perm" and action == "confirm":
         try:
             registry.confirm(conn, item_id, actor=ACTOR)

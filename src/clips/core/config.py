@@ -113,6 +113,12 @@ class DiscoveryCfg(_Strict):
     outreach: OutreachCfg = Field(default_factory=OutreachCfg)
 
 
+class PublishCfg(_Strict):
+    live: bool = False
+    quiet_hours: dict[str, tuple[int, int]] = Field(default_factory=lambda: {"de": (1, 7), "en": (6, 13)})
+    submission_reminder_min: int = 10
+
+
 class TelegramCfg(_Strict):
     daily_report_hour: int = 21
 
@@ -145,6 +151,7 @@ class Config(_Strict):
     storage: StorageCfg = Field(default_factory=StorageCfg)
     transcription: TranscriptionCfg = Field(default_factory=TranscriptionCfg)
     discovery: DiscoveryCfg = Field(default_factory=DiscoveryCfg)
+    publish: PublishCfg = Field(default_factory=PublishCfg)
     telegram: TelegramCfg = Field(default_factory=TelegramCfg)
     tools: ToolsCfg = Field(default_factory=ToolsCfg)
     jobs: JobsCfg = Field(default_factory=JobsCfg)

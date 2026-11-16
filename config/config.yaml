@@ -21,6 +21,9 @@ transcription: { provider: groq, model: whisper-large-v3-turbo }   # D7
 discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft Auto VI"],
              interval_s: 120, gta_only: true, max_outreach_pages: 10,
              outreach: { languages: [de], min_viewers: 300, max_viewers: 5000, report_hour: 10 } }
+# live: false = Testbetrieb (YouTube privat, TikTok nur Entwurf, Instagram übersprungen).
+# Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md).
+publish: { live: false, quiet_hours: { de: [1, 7], en: [6, 13] }, submission_reminder_min: 10 }
 telegram: { daily_report_hour: 21 }
 # Lokal: ffmpeg-full (mit libass). Fehlt der Pfad, wird ffmpeg aus PATH genommen (z. B. im Container).
 tools: { ffmpeg: /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg, ffprobe: /opt/homebrew/opt/ffmpeg-full/bin/ffprobe,

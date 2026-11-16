@@ -401,6 +401,50 @@ def ingest_add_file(
     typer.echo(f"Quelle #{sid} angelegt.")
 
 
+# ---------------------------------------------------------------- Konten (Zernio)
+
+accounts_app = typer.Typer(no_args_is_help=True, help="Social-Konten aus Zernio")
+app.add_typer(accounts_app, name="accounts")
+
+
+@accounts_app.command("sync")
+def accounts_sync() -> None:
+    """Verbundene Konten aus Zernio übernehmen (Sprache aus dem Profilnamen EN/DE)."""
+    import httpx
+
+    from clips.core.config import secret
+    from clips.publish.publisher import sync_accounts
+    from clips.publish.zernio import ZernioClient
+
+    _, conn = _ctx()
+    key = secret("ZERNIO_API_KEY")
+    if not key:
+        _fail(RuntimeError("ZERNIO_API_KEY fehlt in .env"))
+    with httpx.Client(timeout=60) as http:
+        try:
+            n = sync_accounts(conn, ZernioClient(key, http))
+        except Exception as exc:
+            _fail(exc)
+    typer.echo(f"{n} Konten übernommen.")
+    accounts_list()
+
+
+@accounts_app.command("list")
+def accounts_list() -> None:
+    _, conn = _ctx()
+    for a in conn.execute("SELECT * FROM accounts ORDER BY language, platform"):
+        typer.echo(f"#{a['id']:>2} {a['platform']:<10} {a['language']}  {a['handle']}  (Profil {a['profile_name'] or '-'}, {a['status']})")
+
+
+@accounts_app.command("set-language")
+def accounts_set_language(account_id: int, language: str = typer.Argument(..., help="de | en")) -> None:
+    _, conn = _ctx()
+    if language not in ("de", "en"):
+        _fail(RuntimeError("Sprache de oder en"))
+    conn.execute("UPDATE accounts SET language = ? WHERE id = ?", (language, account_id))
+    typer.echo("Gespeichert.")
+
+
 # ---------------------------------------------------------------- Discovery
 
 discovery_app = typer.Typer(no_args_is_help=True, help="Live-Streams finden und priorisieren")
