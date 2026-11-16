@@ -122,7 +122,7 @@ def alert_text(row: sqlite3.Row, listing: Listing) -> str:
     if listing.description:
         lines.append(listing.description[:400])
     lines.append(f"Link: {listing.url}")
-    lines.append(f"Kampagne #{row['id']} – nach dem Beitritt: uv run clips campaigns join {row['id']}")
+    lines.append(f"Kampagne #{row['id']} – nach dem Beitritt: ./clips campaigns join {row['id']}")
     return "\n".join(lines)
 
 

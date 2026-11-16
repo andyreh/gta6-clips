@@ -142,7 +142,7 @@ async def process(conn: sqlite3.Connection, cfg: Config, fetched: Fetched, notif
             elif old is None and best is None and st["status"] == "watch":
                 await notify(
                     f"{s.display_name} streamt GTA 6 ({platform}, {s.viewer_count} Zuschauer) – keine aktive Erlaubnis. "
-                    f"Läuft dafür eine Kampagne? Dann beitreten und `uv run clips campaigns join <id>`.", [])
+                    f"Läuft dafür eine Kampagne? Dann beitreten und `./clips campaigns join <id>`.", [])
         # Streams dieser Plattform, die nicht mehr live sind, beenden
         q = "UPDATE streams SET ended_at = ? WHERE platform = ? AND ended_at IS NULL"
         args: list = [iso(now), platform]

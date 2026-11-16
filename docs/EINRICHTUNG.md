@@ -115,7 +115,7 @@ Content Rewards ist ein eigener Marktplatz; Whop wickelt nur die Auszahlung ab.
 **Einer Kampagne beitreten** (wenn eine Telegram-Meldung kommt):
 1. Den Link in der Meldung öffnen (`contentrewards.com/c/campaigns/…`) → **Join Campaign**.
 2. Danach werden Briefing, Regeln und Referenzmaterial sichtbar. Regeln stehen oft extern (z. B. reachclipping.com/<Name>, Passwort in der Beschreibung). Screenshot machen.
-3. In Telegram **Beigetreten** tippen, dann im Terminal die Regeln eintragen: `uv run clips campaigns join <Nummer>`.
+3. In Telegram **Beigetreten** tippen, dann im Terminal die Regeln eintragen: `./clips campaigns join <Nummer>`.
 4. Die Pipeline postet nur von Konten, die bei Content Rewards verifiziert sind, mit Werbekennzeichnung; du reichst den Post-Link binnen 30 Minuten ein (Erinnerung kommt per Telegram).
 
 ---

@@ -89,7 +89,7 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
         return (
             f"Kampagne #{item_id} als beigetreten vermerkt. Noch nichts wird gepostet.\n"
             f"Jetzt die Regeln aus dem Briefing eintragen (Terminal):\n"
-            f"uv run clips campaigns join {item_id}"
+            f"./clips campaigns join {item_id}"
         )
     if kind == "perm" and action == "confirm":
         try:

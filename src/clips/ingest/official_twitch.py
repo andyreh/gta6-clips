@@ -117,7 +117,7 @@ class EditorClient:
         self.ref = token_ref
         data = tokens.load(cfg, token_ref)
         if not data:
-            raise ApiError("Twitch-Account nicht verbunden: uv run clips twitch connect")
+            raise ApiError("Twitch-Account nicht verbunden: ./clips twitch connect")
         self.data = data
 
     @property

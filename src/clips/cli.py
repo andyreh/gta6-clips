@@ -1,4 +1,4 @@
-"""Kommandozeile: `uv run clips ...`."""
+"""Kommandozeile: `./clips ...`."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ def add_permission(
         )
     except Exception as exc:
         _fail(exc)
-    typer.echo(f"Erlaubnis #{pid} als Entwurf angelegt. Aktivieren: uv run clips rights confirm {pid}")
+    typer.echo(f"Erlaubnis #{pid} als Entwurf angelegt. Aktivieren: ./clips rights confirm {pid}")
 
 
 @rights_app.command()
@@ -277,7 +277,13 @@ def campaigns_join(campaign_id: int) -> None:
     platforms = ",".join(json_platforms(c["platforms"])) or "tiktok,youtube,instagram"
     targets = ask("Erlaubte Zielplattformen", default=platforms)
     languages = ask("Sprache der Clips (en/de)", default="en")
-    ingest = ask("Ingest (recorder = Mitschnitt, official = Twitch-Clip-API)", default="recorder")
+    if s["platform"] == "youtube":
+        typer.echo("YouTube wird nie heruntergeladen: nur Footage, das die Kampagne bereitstellt "
+                   "(später mit ./clips ingest add-file einspielen).")
+    ingest = ask(
+        "Ingest (recorder = Mitschnitt, official = Twitch-Clip-API, local_file = Footage der Kampagne)",
+        default="local_file" if s["platform"] == "youtube" else "recorder",
+    )
     hashtags = ask("Pflicht-Hashtags, kommagetrennt (z. B. #KaiCenat)", default="", show_default=False)
     credit = ask("Pflicht-Credit (z. B. @kaicenat)", default=s["credit_handle"] or "")
     description = ask("Pflichttext in der Beschreibung", default="", show_default=False)
@@ -320,7 +326,7 @@ def campaigns_join(campaign_id: int) -> None:
             _fail(exc)
         typer.secho(f"Kampagne #{campaign_id} ist aktiv, Erlaubnis #{pid} gilt.", fg="green")
     else:
-        typer.echo(f"Später aktivieren: uv run clips rights confirm {pid}")
+        typer.echo(f"Später aktivieren: ./clips rights confirm {pid}")
 
 
 # ---------------------------------------------------------------- Twitch (offizieller Weg) und Ingest

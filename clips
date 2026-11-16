@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Startbefehl ohne PATH-Einrichtung: ./clips <befehl>, z. B. ./clips campaigns join 14
+cd "${0:A:h}" && exec "$HOME/.local/bin/uv" run clips "$@"

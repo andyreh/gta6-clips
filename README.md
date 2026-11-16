@@ -9,6 +9,6 @@ Clips aus GTA-6-Streams – nur mit dokumentierter Erlaubnis (fail-closed), Frei
 ```
 uv sync            # Abhängigkeiten
 uv run pytest      # Tests
-uv run clips --help
+./clips --help
 docker compose up -d --build
 ```
