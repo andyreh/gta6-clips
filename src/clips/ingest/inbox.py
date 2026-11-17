@@ -77,6 +77,8 @@ def scan(conn: sqlite3.Connection, cfg: Config) -> list[str]:
     for perm in footage_campaigns(conn):
         folder = root(cfg) / f"kampagne-{perm['campaign_id']}"
         folder.mkdir(parents=True, exist_ok=True)
+        if not perm["confirmed_by_owner_at"]:
+            continue  # erst nach „Aktivieren“ verarbeiten
         files = sorted(p for p in folder.iterdir() if p.suffix.lower() in VIDEO_EXT and p.is_file())
         for i, f in enumerate(files):
             title = f"kampagne-{perm['campaign_id']}/{f.name}"
