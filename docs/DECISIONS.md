@@ -90,6 +90,11 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Zusage eintragen per Telegram: Screenshot mit Bildunterschrift „zusage twitch:<kanal>“ → Sonnet prüft, ob es eine klare Zustimmung ist, und liest Einschränkungen (Plattformen, Übersetzung, Zusammenschnitte) → Entwurf mit Screenshot als Nachweis → Andy tippt „Aktivieren“. Keine klare Zustimmung → nichts angelegt.
 - **Kein automatischer Versand von Anfragen** (Andy fragte am 17.11. danach): harte Regel R2 (keine Massen-DMs), Plattformen sperren dafür Konten, unverlangte Werbe-Mails sind nach § 7 UWG unzulässig. Stattdessen: fertige persönliche Nachricht je Kanal (Haiku schreibt den ersten Satz aus dem Stream-Titel, nichts Erfundenes), Kontakt-Hinweis, als Telegram-Karte mit Codeblock (Antippen kopiert) und Knopf „Angeschrieben“. Kleinere Kanäle zuerst (antworten eher).
 
+### Kontakte nachschlagen und Mail-Entwürfe (17.11.)
+- Kontakte nur aus öffentlich angegebenen Profilangaben (Twitch „Über mich“), einzeln im Browser für die Tagesliste, kein automatisiertes Scraping in der Pipeline. Bevorzugt Geschäfts-/Management-Adressen.
+- Mails werden nur als **Gmail-Entwürfe** angelegt; Andy sendet selbst (R2, § 7 UWG, Versand in seinem Namen). Kontaktliste liegt lokal in `data/outreach/kontakte-<datum>.csv` (gitignored); nach 30 Tagen ohne Antwort löschen (DSGVO, Datensparsamkeit).
+- Englische Vorlage für EN-Streamer ergänzt (Kanal „Leonida Clips“).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
