@@ -151,6 +151,7 @@ def test_process_candidate_to_render(conn, cfg, ff, tmp_path):
     assert sum(1 for b in sent if b["type"] == "image") == 6  # sechs Standbilder
     payload = json.loads(sent[0]["text"])
     assert payload["erlaubnis"]["zielplattformen"] == ["tiktok", "youtube"] and payload["transkript"].startswith("nicht")
+    assert payload["kampagne"] is None  # direkte Erlaubnis, keine Kampagne
     assert conn.execute("SELECT kind FROM jobs WHERE kind = ?", (pipeline.RENDER_JOB,)).fetchone()
     assert conn.execute("SELECT status FROM candidates WHERE id = ?", (cid,)).fetchone()[0] == "approved_for_render"
 

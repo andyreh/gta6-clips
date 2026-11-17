@@ -50,6 +50,17 @@ def is_gta(stream: sqlite3.Row) -> bool:
     return (stream["game"] or "Grand Theft Auto VI").lower().startswith("grand theft auto vi")
 
 
+def campaign_brief(conn: sqlite3.Connection, decision: Decision) -> str | None:
+    """Kurzfassung des Kampagnen-Briefings für den Chefredakteur (None ohne Kampagne)."""
+    if not decision.rules or not decision.rules.campaign_id:
+        return None
+    row = conn.execute("SELECT title, rules_json FROM campaigns WHERE id = ?", (decision.rules.campaign_id,)).fetchone()
+    if row is None:
+        return None
+    rules = json.loads(row["rules_json"] or "{}")
+    return f"{row['title']}: {rules.get('zusammenfassung', '')}".strip()
+
+
 def chief_calls_today(conn: sqlite3.Connection, cfg: Config) -> int:
     lo = costs._day_bounds_utc(cfg, datetime.now(UTC))
     return conn.execute("SELECT COUNT(*) FROM costs WHERE purpose = 'chief' AND at >= ? AND at < ?", lo).fetchone()[0]
@@ -151,6 +162,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
                 "bezahlt": any_dec.rules.disclosure_required,
             },
             "zielkonten": [{"plattform": t, "sprache": l} for (t, l) in sorted(allowed)],
+            "kampagne": campaign_brief(conn, any_dec),
         }
         content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
         for label, b64 in cmedia.frames(cfg, video):
