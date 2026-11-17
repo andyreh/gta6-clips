@@ -121,13 +121,11 @@ def export(conn: sqlite3.Connection, cfg: Config, today: datetime | None = None,
     messages = {r["id"]: compose(r, openers.get(r["login"]), andy_twitch, signature(cfg)) for r in rows}
     out_dir = cfg.data_path / "outreach"
     out_dir.mkdir(parents=True, exist_ok=True)
-    stamp = (today or utcnow()).astimezone(ZoneInfo(cfg.timezone)).strftime("%Y-%m-%d")
+    stamp = (today or utcnow()).astimezone(ZoneInfo(cfg.timezone)).strftime("%Y-%m-%d-%H%M")
     path = out_dir / f"outreach-{stamp}.csv"
-    new_file = not path.exists()
-    with open(path, "a", newline="", encoding="utf-8") as fh:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, delimiter=";")
-        if new_file:
-            w.writerow(["plattform", "kanal", "link", "max_zuschauer", "sprache", "letzter_titel", "kontakt", "nachricht"])
+        w.writerow(["plattform", "kanal", "link", "max_zuschauer", "sprache", "letzter_titel", "kontakt", "nachricht"])
         for r in rows:
             w.writerow([r["platform"], r["display_name"], channel_url(r["platform"], r["login"]), r["max_viewers"],
                         r["language"], r["last_title"], contact_hint(r["platform"], r["login"]), messages[r["id"]]])
