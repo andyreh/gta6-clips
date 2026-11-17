@@ -41,6 +41,8 @@ class Discovery:
         self.kick = kick
         self._game_id: str | None = None
         self._kick_categories: list[int] | None = None
+        self._extra_games: list[str] | None = None
+        self._extra_kick: list[int] | None = None
 
     @classmethod
     def from_env(cls, cfg: Config, http: httpx.Client) -> Discovery:
@@ -62,9 +64,11 @@ class Discovery:
                 if d.gta_only:
                     live = [s for s in live if (s.game or "").lower() == d.twitch_game.lower()]
                 res.register["twitch"] = live
-                if self._game_id:
+                if self._extra_games is None:
+                    self._extra_games = [g for g in (self.twitch.game_id(n) for n in d.outreach.extra_twitch_games) if g]
+                for gid in ([self._game_id] if self._game_id else []) + self._extra_games:
                     res.outreach += self.twitch.streams(
-                        game_id=self._game_id, languages=d.outreach.languages,
+                        game_id=gid, languages=d.outreach.languages,
                         max_pages=d.max_outreach_pages, stop_below_viewers=d.outreach.min_viewers,
                     )
             except Exception as exc:
@@ -76,6 +80,12 @@ class Discovery:
                 streams = self.kick.livestreams(self._kick_categories, max_pages=d.max_outreach_pages)
                 res.register["kick"] = [s for s in streams if s.login in kick_logins]
                 res.outreach += streams
+                if self._extra_kick is None:
+                    self._extra_kick = [c for c in self.kick.category_ids(d.outreach.extra_kick_categories)
+                                        if c not in self._kick_categories]
+                if self._extra_kick:
+                    res.outreach += self.kick.livestreams(self._extra_kick, languages=d.outreach.languages,
+                                                          max_pages=d.max_outreach_pages)
             except Exception as exc:
                 res.errors["kick"] = f"{type(exc).__name__}: {exc}"
         return res

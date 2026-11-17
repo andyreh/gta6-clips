@@ -80,7 +80,7 @@ def export(conn: sqlite3.Connection, cfg: Config, today: datetime | None = None)
 
 
 def summary(path: Path, rows: list[sqlite3.Row], limit: int = 15) -> str:
-    lines = [f"Outreach-Liste: {len(rows)} neue deutsche GTA-6-Kanäle (300–5.000 Zuschauer).", f"Datei: {path}"]
+    lines = [f"Outreach-Liste: {len(rows)} neue deutsche GTA-Kanäle (GTA 6 und GTA V, 300–5.000 Zuschauer).", f"Datei: {path}"]
     for r in rows[:limit]:
         lines.append(f"• {r['display_name']} ({r['max_viewers']}) {channel_url(r['platform'], r['login'])}")
     lines.append("Vorlage: data/outreach/ANSCHREIBEN.txt – bitte selbst verschicken, Antworten als Screenshot sichern.")

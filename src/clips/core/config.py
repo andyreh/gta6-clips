@@ -102,6 +102,9 @@ class OutreachCfg(_Strict):
     min_viewers: int = 300
     max_viewers: int = 5000
     report_hour: int = 10
+    # Vor dem Release: auch deutsche GTA-V-Streamer anfragen (wechseln am Launch zu GTA 6)
+    extra_twitch_games: list[str] = Field(default_factory=list)
+    extra_kick_categories: list[str] = Field(default_factory=list)
 
 
 class DiscoveryCfg(_Strict):

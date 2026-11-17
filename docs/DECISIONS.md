@@ -77,6 +77,14 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - **Testbetrieb `publish.live: false`** (CLAUDE.md: kein Posten auf echten Konten ohne Andys Freigabe): YouTube privat, TikTok als Entwurf ins Creator-Postfach, Instagram übersprungen. Umschalten auf `true` erst nach ausdrücklicher Freigabe durch Andy.
 - **Betrieb:** Startskript `./clips` (uv war im Terminal nicht im PATH). Autostart per launchd-Agent `com.andy.gta6clips` (`./clips service install`), Log-Rotation 10 MB × 5, tägliches DB-Backup 4 Uhr (7 Stück).
 
+### Kampagnen automatisch auslesen (17.11., Andys Wunsch)
+- Statt Fragebogen: Detailseite lesen (Content Rewards liefert Name, Beschreibung, Satz/Min/Max je Plattform, Budget, Anzahl versteckter Regeln strukturiert) → Sonnet überträgt das Briefing ins feste Format → Entwurf mit Nachweis-Snapshot (`data/evidence/campaign-<id>-….json`) → Andy aktiviert per Knopf (R1 bleibt: Bestätigung durch Andy).
+- Fragen nur bei echten Lücken (max. 3); Antworten/Zusatzregeln per Telegram-Text oder Screenshot, dann neu auslesen. Alte Entwürfe werden dabei widerrufen und ersetzt.
+- Keine Anmeldung bei Content Rewards durch die Pipeline (R2): Was erst nach dem Beitritt sichtbar ist, schickt Andy.
+- Kampagnen mit bereitgestelltem Material: Eingangsordner `data/inbox/kampagne-<id>/`, Verarbeitung erst nach Aktivierung, Highlights nur aus dem Ton (kein Chat).
+- Release-Regel (kein Material vor dem 19.11.) gilt nur für GTA-6-Inhalte, nicht für Kampagnen-Footage anderer Inhalte.
+- Outreach vor dem Release zusätzlich mit deutschen GTA-V-Streamern (Twitch/Kick), weil in der GTA-VI-Kategorie noch kaum Deutsche streamen.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

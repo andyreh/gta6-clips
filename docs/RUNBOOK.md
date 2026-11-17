@@ -24,9 +24,14 @@ Alle Befehle im Terminal im Projektordner: `cd /Users/andy/Developer/gta6-clips`
 1. `./clips twitch connect` → Browser öffnet sich → bei Twitch bestätigen.
 2. Streamer trägt dich als Editor ein. Prüfen: `./clips twitch check-editor <login>`
 
-## Kampagne nach dem Beitritt aktivieren
-`./clips campaigns join <Nr>` → Regeln aus dem Briefing eintragen → am Ende bestätigen.
-Liste der Treffer: `./clips campaigns list`
+## Kampagne beitreten und aktivieren (alles in Telegram)
+1. Telegram-Meldung → Link öffnen → bei Content Rewards „Join Campaign“.
+2. In Telegram „Beigetreten“ tippen → die Pipeline liest die Regeln selbst von der Kampagnenseite.
+3. Zusammenfassung prüfen → „Aktivieren“ (oder „Verwerfen“).
+4. Fragt die Pipeline nach etwas (z. B. versteckte Regeln nach dem Beitritt): einfach als Text oder Screenshot antworten.
+5. Kampagne mit bereitgestelltem Material: Dateien herunterladen und in `data/inbox/kampagne-<Nr>/` legen
+   (Finder: Gehe zu Ordner → `/Users/andy/Developer/gta6-clips/data/inbox`). Die Pipeline sucht die Highlights selbst.
+Im Terminal geht dasselbe mit `./clips campaigns join <Nr>`. Liste der Treffer: `./clips campaigns list`
 
 ## Direkte Erlaubnis eines Streamers eintragen
 1. Falls neu: `./clips rights add-streamer twitch <login> --language de`
