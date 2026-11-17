@@ -8,6 +8,7 @@ import signal
 
 import httpx
 
+from clips.campaigns import jobs as campaign_jobs
 from clips.campaigns import monitor
 from clips.core import jobs, maintenance
 from clips.discovery import run as discovery
@@ -15,6 +16,7 @@ from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
 from clips.gate import jobs as gate_jobs
 from clips.publish import jobs as publish_jobs
+from clips.ingest import inbox
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
 from clips.render import jobs as render_jobs
@@ -61,6 +63,7 @@ async def run(cfg: Config) -> None:
             twitch = TwitchClient(secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET"), http)
         handlers: dict[str, jobs.Handler] = {
             monitor.JOB_KIND: monitor.make_handler(conn, send),
+            **campaign_jobs.make_handlers(conn, cfg, send),
             **discovery.make_handlers(conn, cfg, send, http),
             **ingest_jobs.make_handlers(conn, cfg, send, recorder),
             **signal_jobs.make_handlers(conn, cfg, chat, counter, twitch),
@@ -69,12 +72,14 @@ async def run(cfg: Config) -> None:
             **gate_jobs.make_handlers(conn, cfg, video, send),
             **publish_jobs.make_handlers(conn, cfg, send, http),
             **maintenance.make_handlers(conn, cfg),
+            **inbox.make_handlers(conn, cfg, send),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
         ingest_jobs.schedule(conn)
         signal_jobs.schedule(conn)
         maintenance.schedule(conn, cfg)
+        inbox.schedule(conn)
         worker = asyncio.create_task(
             jobs.worker(
                 conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,

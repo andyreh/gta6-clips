@@ -12,13 +12,14 @@ from datetime import time
 from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, filters
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
 from clips.core import flags, jobs
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.core.kinds import MODE_AUTO_FLAG, PUBLISH_JOB
 from clips.core.status import daily_report_text, rights_text, status_text
+from clips.campaigns import extract as campaign_extract
 from clips.rights import registry
 
 log = logging.getLogger(__name__)
@@ -90,7 +91,7 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             note = "" if flags.posting_allowed(conn) else " Posten ist gerade angehalten (/stop oder /pause)."
             return f"Clip #{item_id}: freigegeben, wird nach Plan gepostet.{note}"
         return f"Clip #{item_id}: abgelehnt."
-    if kind == "camp" and action in ("join", "ignore"):
+    if kind == "camp" and action in ("join", "ignore", "activate", "discard"):
         row = conn.execute("SELECT * FROM campaigns WHERE id = ?", (item_id,)).fetchone()
         if row is None:
             return f"Kampagne #{item_id} nicht gefunden."
@@ -98,14 +99,29 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             conn.execute("UPDATE campaigns SET status = 'rejected' WHERE id = ?", (item_id,))
             audit(conn, ACTOR, "campaign.ignore", f"campaign:{item_id}", "rejected")
             return f"Kampagne #{item_id} ignoriert."
+        drafts = [r["id"] for r in conn.execute(
+            "SELECT id FROM permissions WHERE campaign_id = ? AND confirmed_by_owner_at IS NULL AND revoked_at IS NULL",
+            (item_id,))]
+        if action == "activate":
+            done, errors = [], []
+            for pid in drafts:
+                try:
+                    registry.confirm(conn, pid, actor=ACTOR)
+                    done.append(pid)
+                except registry.RightsError as exc:
+                    errors.append(f"#{pid}: {exc}")
+            if not done:
+                return f"Kampagne #{item_id}: nichts zu aktivieren. {' '.join(errors)}".strip()
+            return f"Kampagne #{item_id} ist aktiv (Erlaubnis {', '.join(f'#{d}' for d in done)}). " + " ".join(errors)
+        if action == "discard":
+            for pid in drafts:
+                registry.revoke(conn, pid, "von Andy verworfen", actor=ACTOR)
+            return f"Entwurf für Kampagne #{item_id} verworfen."
         if row["status"] in ("seen", "rejected"):
             conn.execute("UPDATE campaigns SET status = 'joined' WHERE id = ?", (item_id,))
         audit(conn, ACTOR, "campaign.join", f"campaign:{item_id}", "joined")
-        return (
-            f"Kampagne #{item_id} als beigetreten vermerkt. Noch nichts wird gepostet.\n"
-            f"Jetzt die Regeln aus dem Briefing eintragen (Terminal):\n"
-            f"./clips campaigns join {item_id}"
-        )
+        jobs.enqueue(conn, "campaigns.extract", {"campaign_id": item_id})
+        return f"Kampagne #{item_id} als beigetreten vermerkt. Ich lese jetzt die Regeln von der Kampagnenseite aus …"
     if kind == "sub" and action == "submitted":
         row = conn.execute("SELECT * FROM submissions WHERE id = ?", (item_id,)).fetchone()
         if row is None:
@@ -120,6 +136,16 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             return f"Erlaubnis #{item_id} nicht bestätigt: {exc}"
         return f"Erlaubnis #{item_id} ist jetzt aktiv."
     return "Unbekannter Knopf."
+
+
+def handle_text(conn: sqlite3.Connection, text: str) -> tuple[str, int | None]:
+    """Freitext: Antwort/Zusatzregeln für die Kampagne, die gerade auf Angaben wartet."""
+    cid = campaign_extract.awaiting(conn)
+    if cid is None or not text.strip():
+        return "Ich verstehe nur Befehle (/help). Antworten auf Kampagnen-Fragen schickst du direkt nach meiner Frage.", None
+    campaign_extract.add_extra(conn, cid, text=text.strip())
+    jobs.enqueue(conn, "campaigns.extract", {"campaign_id": cid})
+    return f"Danke, ich lese Kampagne #{cid} mit deinen Angaben neu ein …", cid
 
 
 def keyboard(buttons: list[tuple[str, str]]) -> InlineKeyboardMarkup | None:
@@ -153,9 +179,28 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
     async def daily_report(context: ContextTypes.DEFAULT_TYPE) -> None:
         await context.bot.send_message(chat_id=chat_id, text=daily_report_text(conn, cfg))
 
+    async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        text, _ = handle_text(conn, update.effective_message.text or "")
+        await update.effective_message.reply_text(text)
+
+    async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        cid = campaign_extract.awaiting(conn)
+        if cid is None:
+            await update.effective_message.reply_text("Bild erhalten, aber gerade wartet keine Kampagne auf Regeln.")
+            return
+        photo = update.effective_message.photo[-1]
+        target = cfg.data_path / "evidence" / f"campaign-{cid}-screenshot-{photo.file_unique_id}.jpg"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        await (await photo.get_file()).download_to_drive(target)
+        campaign_extract.add_extra(conn, cid, text=update.effective_message.caption, image=str(target))
+        jobs.enqueue(conn, "campaigns.extract", {"campaign_id": cid})
+        await update.effective_message.reply_text(f"Danke, ich lese Kampagne #{cid} mit dem Screenshot neu ein …")
+
     for cmd in ("start", "help", "status", "pause", "resume", "stop", "rights", "auto", "review"):
         app.add_handler(CommandHandler(cmd, on_command, filters=owner))
     app.add_handler(CallbackQueryHandler(on_callback))
+    app.add_handler(MessageHandler(owner & filters.TEXT & ~filters.COMMAND, on_text))
+    app.add_handler(MessageHandler(owner & filters.PHOTO, on_photo))
     if app.job_queue is not None:
         app.job_queue.run_daily(
             daily_report, time=time(hour=cfg.telegram.daily_report_hour, tzinfo=ZoneInfo(cfg.timezone))

@@ -13,11 +13,10 @@ import typer
 
 from clips.core import flags
 from clips.core.config import ROOT, load_config, load_env
-from clips.core.db import iso, open_db
+from clips.core.db import open_db
 from clips.core.logs import setup_logging
 from clips.core.status import rights_text, status_text
 from clips.rights import registry
-from clips.rights.rules import TARGET_PLATFORMS, json_list
 
 app = typer.Typer(no_args_is_help=True, help="GTA-6-Clip-Pipeline")
 rights_app = typer.Typer(no_args_is_help=True, help="Rechte-Register (fail-closed)")
@@ -256,150 +255,39 @@ def campaigns_poll() -> None:
 
 @campaigns_app.command("join")
 def campaigns_join(campaign_id: int) -> None:
-    """Geführter Dialog nach dem Beitritt: Regeln eintragen → Erlaubnis-Entwurf → bestätigen."""
+    """Nach dem Beitritt: Regeln automatisch von der Kampagnenseite lesen, nur bei Lücken nachfragen, dann aktivieren."""
+    from clips.campaigns import extract
+    from clips.editor.llm import LLM
+
     cfg, conn = _ctx()
-    c = conn.execute("SELECT * FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
-    if c is None:
+    if conn.execute("SELECT 1 FROM campaigns WHERE id = ?", (campaign_id,)).fetchone() is None:
         _fail(RuntimeError(f"Kampagne #{campaign_id} nicht gefunden"))
-    typer.echo(f"Kampagne #{c['id']}: {c['title']} ({c['source']})\nLink: {c['url']}\n")
-    typer.echo("Trag die Regeln aus dem Briefing der Kampagne ein. Enter übernimmt den Vorschlag.\n")
-
-    ask = typer.prompt
-    streamer = ask("Streamer (plattform:login, z. B. twitch:kaicenat)")
-    try:
-        s = registry.find_streamer(conn, streamer)
-    except registry.RightsError:
-        platform, _, login = streamer.partition(":")
-        if not login or not typer.confirm(f"{streamer} ist nicht im Register. Anlegen?", default=True):
-            raise typer.Exit(1)
-        registry.add_streamer(conn, platform, login, status="watch", actor=ACTOR)
-        s = registry.find_streamer(conn, streamer)
-
-    platforms = ",".join(json_platforms(c["platforms"])) or "tiktok,youtube,instagram"
-    targets = ask("Erlaubte Zielplattformen", default=platforms)
-    languages = ask("Sprache der Clips (en/de)", default="en")
-    if s["platform"] == "youtube":
-        typer.echo("YouTube wird nie heruntergeladen: nur Footage, das die Kampagne bereitstellt "
-                   "(später mit ./clips ingest add-file einspielen).")
-    ingest = ask(
-        "Ingest (recorder = Mitschnitt, official = Twitch-Clip-API, local_file = Footage der Kampagne)",
-        default="local_file" if s["platform"] == "youtube" else "recorder",
-    )
-    hashtags = ask("Pflicht-Hashtags, kommagetrennt (z. B. #KaiCenat)", default="", show_default=False)
-    credit = ask("Pflicht-Credit (z. B. @kaicenat)", default=s["credit_handle"] or "")
-    description = ask("Pflichttext in der Beschreibung", default="", show_default=False)
-    footage_from = ask("Footage erlaubt ab (JJJJ-MM-TT, leer = ohne Grenze)", default="", show_default=False)
-    footage_until = ask("Footage erlaubt bis (leer = ohne Grenze)", default="", show_default=False)
-    valid_until = ask("Kampagne läuft bis (leer = offen)", default="", show_default=False)
-    forbidden = ask("Verbote, kommagetrennt (negative_portrayal, logos, …)", default="", show_default=False)
-    geo = ask("Publikums-Vorgabe (z. B. >=50% US/CA/UK/AU/NZ)", default="", show_default=False)
-    deadline = typer.prompt("Einreichungsfrist in Minuten", default=30, type=int)
-    min_views = typer.prompt("Mindest-Views für Auszahlung (0 = keine)", default=0, type=int)
-    ai_forbidden = typer.confirm("Verbietet die Kampagne „AI-generated content“?", default=False)
-    evidence = ask("Screenshot des Briefings (Pfad, leer = nur Link)", default="", show_default=False)
-
-    try:
-        path = registry.store_evidence(Path(evidence).expanduser(), cfg.data_path / "evidence") if evidence else None
-        conn.execute(
-            "UPDATE campaigns SET status = CASE WHEN status IN ('seen','rejected') THEN 'joined' ELSE status END, "
-            "submit_deadline_minutes = ?, min_views_threshold = ?, audience_geo_rule = ?, language_rule = ?, "
-            "ai_content_forbidden = ?, ends_at = ? WHERE id = ?",
-            (deadline, min_views or None, geo or None, languages, int(ai_forbidden),
-             _iso_or_none(_when(valid_until, cfg.timezone)), campaign_id),
-        )
-        pid = registry.add_permission(
-            conn, s["id"], "campaign", _csv(targets), _csv(languages), _csv(ingest),
-            evidence_path=path, evidence_url=c["url"], campaign_id=campaign_id,
-            valid_until=_when(valid_until, cfg.timezone),
-            footage_from=_when(footage_from, cfg.timezone), footage_until=_when(footage_until, cfg.timezone),
-            credit_text=credit or None, required_hashtags=_csv(hashtags), required_description=description or None,
-            forbidden=_csv(forbidden), notes=f"aus Kampagne #{campaign_id}", actor=ACTOR,
-        )
-    except Exception as exc:
-        _fail(exc)
-    if ai_forbidden:
-        typer.secho("Hinweis: KI-Verbot → das Gate postet für diese Kampagne nichts automatisch, es meldet nur.", fg="yellow")
-    typer.echo(f"Erlaubnis #{pid} als Entwurf angelegt.")
-    if typer.confirm("Jetzt bestätigen und die Kampagne aktivieren?", default=False):
-        try:
+    llm = LLM(conn, cfg)
+    for round_ in (1, 2):
+        typer.echo("Lese die Kampagnenseite aus …")
+        rules, det = extract.read_rules(conn, cfg, llm, campaign_id)
+        if rules is None:
+            _fail(RuntimeError("Regeln konnten nicht gelesen werden"))
+        drafts, questions = extract.apply(conn, cfg, campaign_id, rules, det)
+        typer.echo("\n" + extract.summary(conn, campaign_id, rules, det, drafts, []) + "\n")
+        if not questions or round_ == 2:
+            break
+        answers = []
+        for q in questions:
+            a = typer.prompt(q, default="", show_default=False)
+            if a.strip():
+                answers.append(f"Frage: {q}\nAntwort von Andy: {a.strip()}")
+        if not answers:
+            break
+        extract.add_extra(conn, campaign_id, text="\n\n".join(answers))
+    if not drafts:
+        _fail(RuntimeError("Kein Streamer zuordenbar – nichts angelegt"))
+    if typer.confirm("Diese Regeln übernehmen und die Kampagne aktivieren?", default=True):
+        for pid in drafts:
             registry.confirm(conn, pid, actor=ACTOR)
-        except Exception as exc:
-            _fail(exc)
-        typer.secho(f"Kampagne #{campaign_id} ist aktiv, Erlaubnis #{pid} gilt.", fg="green")
+        typer.secho(f"Kampagne #{campaign_id} ist aktiv.", fg="green")
     else:
-        typer.echo(f"Später aktivieren: ./clips rights confirm {pid}")
-
-
-# ---------------------------------------------------------------- Twitch (offizieller Weg) und Ingest
-
-twitch_app = typer.Typer(no_args_is_help=True, help="Twitch-Account verbinden (offizieller Clip-Weg)")
-ingest_app = typer.Typer(no_args_is_help=True, help="Quellen für Clips")
-app.add_typer(twitch_app, name="twitch")
-app.add_typer(ingest_app, name="ingest")
-
-
-def _twitch_creds() -> tuple[str, str]:
-    from clips.core.config import secret
-
-    cid, sec = secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET")
-    if not cid or not sec:
-        _fail(RuntimeError("TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET fehlen in .env"))
-    return cid, sec
-
-
-@twitch_app.command("connect")
-def twitch_connect() -> None:
-    """Einmalig: deinen Twitch-Account verbinden. Der Browser öffnet sich, bitte dort bestätigen."""
-    import httpx
-
-    from clips.ingest import official_twitch as ot
-
-    cfg, _ = _ctx()
-    cid, sec = _twitch_creds()
-    typer.echo("Browser öffnet sich – bei Twitch anmelden und „Autorisieren“ klicken …")
-    with httpx.Client(timeout=30) as http:
-        try:
-            data = ot.connect_interactive(cfg, http, cid, sec)
-        except Exception as exc:
-            _fail(exc)
-    typer.secho(f"Verbunden als {data['login']}. Streamer tragen dich als Editor ein: {data['login']}", fg="green")
-
-
-@twitch_app.command("check-editor")
-def twitch_check_editor(login: str) -> None:
-    """Prüft, ob dein Account beim Streamer als Editor eingetragen ist."""
-    import httpx
-
-    from clips.discovery.twitch import TwitchClient
-    from clips.ingest import official_twitch as ot
-
-    cfg, _ = _ctx()
-    cid, sec = _twitch_creds()
-    with httpx.Client(timeout=30) as http:
-        users = TwitchClient(cid, sec, http).get("/users", [("login", login)]).get("data") or []
-        if not users:
-            _fail(RuntimeError(f"Twitch-Kanal {login} nicht gefunden"))
-        result = ot.EditorClient(cfg, http, cid, sec).is_editor(users[0]["id"])
-    typer.echo({True: f"Ja – du bist Editor bei {login}.", False: f"Nein – bei {login} bist du (noch) kein Editor.",
-                None: f"{login} hat noch keine Clips, Prüfung erst nach dem ersten Clip möglich."}[result])
-
-
-@ingest_app.command("add-file")
-def ingest_add_file(
-    streamer: str = typer.Argument(..., help="plattform:login"),
-    path: Path = typer.Argument(...),
-    recorded_at: str = typer.Option(..., help="Wanduhrzeit des ersten Bilds, z. B. 2026-11-19T20:15"),
-) -> None:
-    """Footage, das eine Kampagne bereitstellt (oder Testvideo), als Quelle anlegen."""
-    from clips.ingest import local_file
-
-    cfg, conn = _ctx()
-    try:
-        s = registry.find_streamer(conn, streamer)
-        sid = local_file.register(conn, cfg, s["id"], path.expanduser(), _when(recorded_at, cfg.timezone))
-    except Exception as exc:
-        _fail(exc)
-    typer.echo(f"Quelle #{sid} angelegt.")
+        typer.echo("Nicht aktiviert. Später: ./clips campaigns join " + str(campaign_id))
 
 
 # ---------------------------------------------------------------- Autostart (launchd)
@@ -543,14 +431,6 @@ def discovery_outreach() -> None:
     cfg, conn = _ctx()
     path, rows = outreach.export(conn, cfg)
     typer.echo(outreach.summary(path, rows) if path else "Keine neuen Kandidaten.")
-
-
-def json_platforms(value: Optional[str]) -> list[str]:
-    return [p for p in json_list(value) if p in TARGET_PLATFORMS]
-
-
-def _iso_or_none(dt: Optional[datetime]) -> Optional[str]:
-    return iso(dt) if dt else None
 
 
 if __name__ == "__main__":

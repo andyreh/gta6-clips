@@ -45,6 +45,11 @@ def permitted(conn: sqlite3.Connection, cfg: Config, stream: sqlite3.Row, record
     return out
 
 
+def is_gta(stream: sqlite3.Row) -> bool:
+    """Release-Regel (kein Leak-Material) gilt für GTA-6-Inhalte; Kampagnen-Footage anderer Inhalte ist davon frei."""
+    return (stream["game"] or "Grand Theft Auto VI").lower().startswith("grand theft auto vi")
+
+
 def chief_calls_today(conn: sqlite3.Connection, cfg: Config) -> int:
     lo = costs._day_bounds_utc(cfg, datetime.now(UTC))
     return conn.execute("SELECT COUNT(*) FROM costs WHERE purpose = 'chief' AND at >= ? AND at < ?", lo).fetchone()[0]
@@ -98,7 +103,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
     if not allowed:
         _set(conn, cid, "rejected_rights", "keine gültige Erlaubnis für diesen Moment")
         return "rejected_rights"
-    if recorded_at < cfg.release_at:
+    if is_gta(stream) and recorded_at < cfg.release_at:
         _set(conn, cid, "rejected_gate", "Aufnahme vor dem Release")
         return "rejected_gate"
 

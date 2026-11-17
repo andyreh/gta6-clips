@@ -65,7 +65,9 @@ def run_checks(conn: sqlite3.Connection, cfg: Config, clip: sqlite3.Row) -> list
     rules = next(v for (t, l), v in allowed.items() if l == clip["language"]).rules
 
     # 2. Aufnahme nach dem Release (kein Leak-Material)
-    out.append(Check("release", "pass" if recorded_at >= cfg.release_at else "fail", recorded_at.isoformat()))
+    gta = (stream["game"] or "").lower().startswith("grand theft auto vi")
+    out.append(Check("release", "pass" if not gta or recorded_at >= cfg.release_at else "fail",
+                     recorded_at.isoformat() + ("" if gta else " (kein GTA-6-Material)")))
 
     # 3. Länge, Format, Pflichtfelder
     render = json.loads(clip["gate_json"] or "{}").get("render", {})
