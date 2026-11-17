@@ -14,7 +14,9 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 - **M9 Publisher:** Zernio-Adapter, Takt/Warm-up/Ruhezeiten, Einreichung per Telegram mit Frist; Testbetrieb (`publish.live: false`).
 - **M11 Betrieb:** launchd-Autostart (`./clips service install`), Log-Rotation, tägliches Backup, Runbook.
 - Andy: Kampagne 14 (Expedia × IShowSpeed) beigetreten; Groq und Kick eingerichtet.
-- 121 Tests grün.
+- Kampagnen-Regeln werden automatisch ausgelesen (Telegram: Beigetreten → Aktivieren); Kampagne 14 als Entwurf bereit, Footage-Ordner `data/inbox/kampagne-14`.
+- D2 erweitert: Mitschnitt auch bei schriftlicher Zusage; Zusage per Screenshot in Telegram; Outreach-Karten mit fertiger Nachricht (kein automatischer Versand).
+- 132 Tests grün.
 
 ## Nicht geprüft
 - Zernio gegen die echte API (Schlüssel und Konten fehlen noch); Feldnamen aus der Doku, Konto-ID-Feld (`_id` vs. `accountId`) beim ersten `./clips accounts sync` prüfen.
@@ -28,6 +30,8 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 - Nach dem Launch: übersetzte Varianten, M10 Analytics und Lernschleife, streamclipping.ai.
 
 ## Blocker / Wartet auf Andy
+- Kampagne 14: „Aktivieren“ tippen, Material in `data/inbox/kampagne-14` legen.
+- Outreach-Karten abarbeiten, Zusagen als Screenshot schicken.
 - Autostart einrichten (`./clips service install`) – Freigabe offen.
 - Zernio, sechs Konten, Content Rewards (Social-Konten verifizieren), Twitch-Account verbinden.
 - Outreach an deutsche Streamer mit Bitte um Editor-Rolle.
