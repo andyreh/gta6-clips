@@ -154,6 +154,8 @@ async def test_outreach_candidates_and_export(conn, cfg):
                ls("kickmid", 800, platform="kick")]
     stats = await process(conn, cfg, Fetched(outreach=streams), Inbox(), NOW)
     assert stats["outreach"] == 2
+    rerun = ls("rerunchan", 900).model_copy(update={"title": "[24/7] GTA RP Wiederholung"})
+    await process(conn, cfg, Fetched(outreach=[rerun]), Inbox(), NOW)
     path, rows, messages = outreach.export(conn, cfg, NOW, andy_twitch="andy_clips")
     assert [r["login"] for r in rows] == ["kickmid", "mid"]  # kleinere Kanäle zuerst
     by_login = {r["login"]: messages[r["id"]] for r in rows}
@@ -173,7 +175,8 @@ async def test_outreach_personal_opener(conn, cfg):
     await process(conn, cfg, Fetched(outreach=[ls("mid", 1500)]), Inbox(), NOW)
     fc = FakeClient([{"saetze": [{"kanal": "mid", "satz": "dein GTA-6-Tag-1-Stream ist mir aufgefallen."}]}])
     _, rows, messages = outreach.export(conn, cfg, NOW, llm=LLM(conn, cfg, fc))
-    assert messages[rows[0]["id"]].startswith("Hi Mid, dein GTA-6-Tag-1-Stream ist mir aufgefallen.\nich baue")
+    msg = messages[rows[0]["id"]]
+    assert msg.startswith("Hi Mid, dein GTA-6-Tag-1-Stream ist mir aufgefallen.\nIch baue") and "Editor" not in msg
     assert fc.calls[0]["model"] == "claude-haiku-5-5"
 
 

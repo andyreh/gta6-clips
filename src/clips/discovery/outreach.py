@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import html
 import json
+import re
 import sqlite3
 from datetime import datetime, time, timedelta
 from pathlib import Path
@@ -29,7 +30,7 @@ class Openers(BaseModel):
 
 
 TEMPLATE = """Hi {name},{opener}
-ich baue gerade einen deutschen Kanal für GTA-6-Highlights (TikTok, Shorts, Reels) und würde gern die besten Momente aus deinen Streams als Kurzclips posten – immer mit deinem Namen im Bild und Link zu deinem Kanal, kostenlos für dich.
+{ich} baue gerade einen deutschen Kanal für GTA-6-Highlights (TikTok, Shorts, Reels) und würde gern die besten Momente aus deinen Streams als Kurzclips posten – immer mit deinem Namen im Bild und Link zu deinem Kanal, kostenlos für dich.
 Ein kurzes „Ja“ als Antwort reicht mir.{editor}
 Meine Regeln: keine Story-Spoiler, keine Cutscenes, nichts, was dich schlecht dastehen lässt. Du kannst jeden Clip löschen lassen und die Erlaubnis jederzeit widerrufen – gern auch mit Einschränkungen (z. B. nur TikTok).
 Viele Grüße, {signature}"""
@@ -59,9 +60,11 @@ def signature(cfg: Config) -> str:
 
 
 def compose(row: sqlite3.Row, opener: str | None, andy_twitch: str | None, sign: str = "Andy") -> str:
-    editor = EDITOR_LINE.format(andy=andy_twitch or "<dein Twitch-Name>") if row["platform"] == "twitch" else ""
+    # Editor-Rolle nur anbieten, wenn Andys Twitch-Account verbunden ist (sonst fehlt der Name)
+    editor = EDITOR_LINE.format(andy=andy_twitch) if row["platform"] == "twitch" and andy_twitch else ""
     opener = f" {opener.strip()}" if opener and opener.strip() else ""
-    return TEMPLATE.format(name=row["display_name"], opener=opener, editor=editor, signature=sign)
+    return TEMPLATE.format(name=row["display_name"], opener=opener, ich="Ich" if opener else "ich", editor=editor,
+                           signature=sign)
 
 
 def personalize(llm, cfg: Config, rows: list[sqlite3.Row]) -> dict[str, str]:
@@ -84,6 +87,9 @@ def channel_url(platform: str, login: str) -> str:
     return f"https://www.twitch.tv/{login}" if platform == "twitch" else f"https://kick.com/{login}"
 
 
+RERUN = re.compile(r"24/7|24\s*7|rerun|re-run|wiederholung|\bvod\b|replay", re.I)
+
+
 def record_candidates(conn: sqlite3.Connection, cfg: Config, streams: list[LiveStream]) -> int:
     o = cfg.discovery.outreach
     now = iso(utcnow())
@@ -91,6 +97,8 @@ def record_candidates(conn: sqlite3.Connection, cfg: Config, streams: list[LiveS
     for s in streams:
         if (s.language or "").lower() not in o.languages or not (o.min_viewers <= s.viewer_count <= o.max_viewers):
             continue
+        if RERUN.search(s.title or ""):
+            continue  # Wiederholungs-/24/7-Kanäle: kein Live-Streamer zum Anfragen
         known = conn.execute(
             "SELECT 1 FROM streamers WHERE platform = ? AND lower(login) = ?", (s.platform, s.login)
         ).fetchone()
@@ -129,7 +137,7 @@ def export(conn: sqlite3.Connection, cfg: Config, today: datetime | None = None,
         for r in rows:
             w.writerow([r["platform"], r["display_name"], channel_url(r["platform"], r["login"]), r["max_viewers"],
                         r["language"], r["last_title"], contact_hint(r["platform"], r["login"]), messages[r["id"]]])
-    (out_dir / "ANSCHREIBEN.txt").write_text(TEMPLATE.format(name="<Name>", opener="<persönlicher Satz>",
+    (out_dir / "ANSCHREIBEN.txt").write_text(TEMPLATE.format(name="<Name>", opener=" <persönlicher Satz>", ich="Ich",
                                                              editor=EDITOR_LINE.format(andy="<dein Twitch-Name>"),
                                                              signature=signature(cfg)),
                                             encoding="utf-8")
