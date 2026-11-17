@@ -38,6 +38,7 @@ Screenshot der Antwort in Telegram schicken, Bildunterschrift: `zusage twitch:<k
 Die Pipeline prüft, ob es eine klare Zustimmung ist, liest Einschränkungen aus und schickt „Aktivieren“/„Verwerfen“.
 
 ## Outreach
+Projekt-Postfach: **leonidas.clips96@gmail.com** (in Chrome `mail.google.com/mail/u/1/`). Nie das private Konto verwenden.
 Täglich 10 Uhr kommen bis zu 15 Karten in Telegram: Kanal, Link, Kontakt-Hinweis und fertige Nachricht
 (Codeblock antippen = kopiert). Nach dem Senden „Angeschrieben“ tippen. Sofort erzeugen: `./clips discovery outreach`.
 Versendet wird nie automatisch.

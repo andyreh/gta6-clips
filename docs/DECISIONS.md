@@ -94,6 +94,7 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Kontakte nur aus öffentlich angegebenen Profilangaben (Twitch „Über mich“), einzeln im Browser für die Tagesliste, kein automatisiertes Scraping in der Pipeline. Bevorzugt Geschäfts-/Management-Adressen.
 - Mails werden nur als **Gmail-Entwürfe** angelegt; Andy sendet selbst (R2, § 7 UWG, Versand in seinem Namen). Kontaktliste liegt lokal in `data/outreach/kontakte-<datum>.csv` (gitignored); nach 30 Tagen ohne Antwort löschen (DSGVO, Datensparsamkeit).
 - Englische Vorlage für EN-Streamer ergänzt (Kanal „Leonida Clips“).
+- Projekt-Postfach ist **leonidas.clips96@gmail.com** (Chrome `/u/1`). Die ersten 16 Entwürfe landeten versehentlich im privaten Konto (`/u/0` öffnet immer das erste angemeldete Konto); sie wurden dort gelöscht und im Projektkonto neu angelegt. Vor jeder Gmail-Aktion Kontotitel prüfen.
 
 ---
 
