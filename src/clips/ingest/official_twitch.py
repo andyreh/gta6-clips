@@ -64,7 +64,8 @@ def validate(http: httpx.Client, access_token: str) -> dict:
     return r.json()
 
 
-def connect_interactive(cfg: Config, http: httpx.Client, client_id: str, client_secret: str, timeout: int = 300) -> dict:
+def connect_interactive(cfg: Config, http: httpx.Client, client_id: str, client_secret: str, timeout: int = 300,
+                        open_browser: bool = True, show_url=print) -> dict:
     """Öffnet den Browser, wartet auf die Rückleitung nach localhost:8765 und speichert das Token."""
     state = secrets.token_urlsafe(24)
     result: dict = {}
@@ -91,7 +92,11 @@ def connect_interactive(cfg: Config, http: httpx.Client, client_id: str, client_
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        webbrowser.open(authorize_url(client_id, state))
+        url = authorize_url(client_id, state)
+        if open_browser:
+            webbrowser.open(url)
+        else:
+            show_url(url)
         deadline = time.time() + timeout
         while not result and time.time() < deadline:
             time.sleep(0.3)

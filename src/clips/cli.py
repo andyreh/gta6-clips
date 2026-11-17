@@ -290,6 +290,79 @@ def campaigns_join(campaign_id: int) -> None:
         typer.echo("Nicht aktiviert. Später: ./clips campaigns join " + str(campaign_id))
 
 
+# ---------------------------------------------------------------- Twitch (offizieller Weg) und Ingest
+
+twitch_app = typer.Typer(no_args_is_help=True, help="Twitch-Account verbinden (offizieller Clip-Weg)")
+ingest_app = typer.Typer(no_args_is_help=True, help="Quellen für Clips")
+app.add_typer(twitch_app, name="twitch")
+app.add_typer(ingest_app, name="ingest")
+
+
+def _twitch_creds() -> tuple[str, str]:
+    from clips.core.config import secret
+
+    cid, sec = secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET")
+    if not cid or not sec:
+        _fail(RuntimeError("TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET fehlen in .env"))
+    return cid, sec
+
+
+@twitch_app.command("connect")
+def twitch_connect(no_browser: bool = typer.Option(False, "--no-browser", help="Link nur ausgeben")) -> None:
+    """Einmalig: deinen Twitch-Account verbinden. Der Browser öffnet sich, bitte dort bestätigen."""
+    import httpx
+
+    from clips.ingest import official_twitch as ot
+
+    cfg, _ = _ctx()
+    cid, sec = _twitch_creds()
+    typer.echo("Browser öffnet sich – bei Twitch anmelden und „Autorisieren“ klicken …")
+    with httpx.Client(timeout=30) as http:
+        try:
+            data = ot.connect_interactive(cfg, http, cid, sec, open_browser=not no_browser,
+                                          show_url=lambda u: typer.echo(f"LINK {u}"))
+        except Exception as exc:
+            _fail(exc)
+    typer.secho(f"Verbunden als {data['login']}. Streamer tragen dich als Editor ein: {data['login']}", fg="green")
+
+
+@twitch_app.command("check-editor")
+def twitch_check_editor(login: str) -> None:
+    """Prüft, ob dein Account beim Streamer als Editor eingetragen ist."""
+    import httpx
+
+    from clips.discovery.twitch import TwitchClient
+    from clips.ingest import official_twitch as ot
+
+    cfg, _ = _ctx()
+    cid, sec = _twitch_creds()
+    with httpx.Client(timeout=30) as http:
+        users = TwitchClient(cid, sec, http).get("/users", [("login", login)]).get("data") or []
+        if not users:
+            _fail(RuntimeError(f"Twitch-Kanal {login} nicht gefunden"))
+        result = ot.EditorClient(cfg, http, cid, sec).is_editor(users[0]["id"])
+    typer.echo({True: f"Ja – du bist Editor bei {login}.", False: f"Nein – bei {login} bist du (noch) kein Editor.",
+                None: f"{login} hat noch keine Clips, Prüfung erst nach dem ersten Clip möglich."}[result])
+
+
+@ingest_app.command("add-file")
+def ingest_add_file(
+    streamer: str = typer.Argument(..., help="plattform:login"),
+    path: Path = typer.Argument(...),
+    recorded_at: str = typer.Option(..., help="Wanduhrzeit des ersten Bilds, z. B. 2026-11-19T20:15"),
+) -> None:
+    """Footage, das eine Kampagne bereitstellt (oder Testvideo), als Quelle anlegen."""
+    from clips.ingest import local_file
+
+    cfg, conn = _ctx()
+    try:
+        s = registry.find_streamer(conn, streamer)
+        sid = local_file.register(conn, cfg, s["id"], path.expanduser(), _when(recorded_at, cfg.timezone))
+    except Exception as exc:
+        _fail(exc)
+    typer.echo(f"Quelle #{sid} angelegt.")
+
+
 # ---------------------------------------------------------------- Autostart (launchd)
 
 service_app = typer.Typer(no_args_is_help=True, help="Autostart auf dem Mac (launchd)")

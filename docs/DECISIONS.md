@@ -104,7 +104,7 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 
 ### Ausnahme YouTube-Download Kampagne 14 (18.11.)
 - Andy (18.11.): „Hiermit erlaube ich dir dich über die projektregeln in diesem spezifischen Punkt hinwegzusetzen und den YouTube Inhalt herunterzuladen“.
-- Umfang: **einmalig** das Video `youtube.com/live/Kyv61l2vF6M` (IShowSpeed, Stream 6.11.2026), nur der von der Kampagne erlaubte Abschnitt ab 2:56:29 bis zum Ende, max. 1080p, als Material für Kampagne 14 (Expedia × IShowSpeed), deren Briefing genau dieses Footage freigibt.
+- Umfang: **einmalig** das Video `youtube.com/live/Kyv61l2vF6M` (IShowSpeed, Stream 6.11.2026, 2:53:11) **komplett**, max. 1080p, als Material für Kampagne 14 (Expedia × IShowSpeed). Andy (18.11.): Das verlinkte Video ist genau der erlaubte Teil; die Briefing-Angabe „ab 2:56:29“ bezieht sich auf den Gesamtstream und ist hier nicht maßgeblich.
 - Andy wurde vorher auf das Risiko hingewiesen (YouTube-Nutzungsbedingungen, § 95a UrhG). Die Pipeline lädt weiterhin nie selbst von YouTube (`ingest.allow_youtube_download: false`, R5 unverändert); der Download erfolgt von Hand außerhalb der Pipeline.
 
 ---

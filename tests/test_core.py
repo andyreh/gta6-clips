@@ -156,3 +156,13 @@ def test_secrets_redacted(monkeypatch):
     rec = logging.LogRecord("t", logging.INFO, "", 0, "url https://api/bot123456:GEHEIM-TOKEN/x", (), None)
     out = JsonFormatter().format(rec)
     assert "GEHEIM" not in out and "***" in out
+
+
+def test_cli_has_all_command_groups():
+    from typer.testing import CliRunner
+
+    from clips.cli import app
+
+    out = CliRunner().invoke(app, ["--help"]).output
+    for group in ("rights", "campaigns", "twitch", "ingest", "service", "accounts", "discovery"):
+        assert group in out, group
