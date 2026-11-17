@@ -6,6 +6,7 @@ Die Logik steckt in reinen Funktionen (`handle_command`, `handle_callback`), dam
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 from datetime import time
@@ -17,10 +18,12 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 from clips.core import flags, jobs
 from clips.core.audit import audit
 from clips.core.config import Config
+from clips.core.db import iso, utcnow
 from clips.core.kinds import MODE_AUTO_FLAG, PUBLISH_JOB
 from clips.core.status import daily_report_text, rights_text, status_text
 from clips.campaigns import extract as campaign_extract
-from clips.rights import registry
+from clips.editor.llm import LLM
+from clips.rights import consent, registry
 
 log = logging.getLogger(__name__)
 
@@ -30,7 +33,8 @@ RELEASE_STOP = "release_stop"
 HELP = (
     "/status – Zustand\n/pause – Posts anhalten\n/resume – weitermachen\n"
     "/stop – Notbremse (sofort alles anhalten, überlebt Neustarts)\n/rights – Erlaubnisse\n"
-    "/auto – Automatik (ohne Freigabe)\n/review – Freigabe-Modus"
+    "/auto – Automatik (ohne Freigabe)\n/review – Freigabe-Modus\n"
+    "Zusage eines Streamers: Screenshot schicken mit Bildunterschrift „zusage twitch:<kanal>“"
 )
 
 
@@ -129,6 +133,15 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
         conn.execute("UPDATE submissions SET status = 'submitted', submitted_at = datetime('now') WHERE id = ?", (item_id,))
         audit(conn, ACTOR, "submission.done", f"submission:{item_id}", "submitted")
         return f"Einreichung #{item_id} als erledigt vermerkt."
+    if kind == "out" and action == "contacted":
+        conn.execute("UPDATE outreach_candidates SET contacted_at = ? WHERE id = ?", (iso(utcnow()), item_id))
+        return "Vermerkt. Kommt eine Zusage: Screenshot mit „zusage twitch:<kanal>“ hier schicken."
+    if kind == "perm" and action == "discard":
+        try:
+            registry.revoke(conn, item_id, "von Andy verworfen", actor=ACTOR)
+        except registry.RightsError as exc:
+            return f"Erlaubnis #{item_id}: {exc}"
+        return f"Erlaubnis #{item_id} verworfen."
     if kind == "perm" and action == "confirm":
         try:
             registry.confirm(conn, item_id, actor=ACTOR)
@@ -160,6 +173,7 @@ def keyboard(buttons: list[tuple[str, str]]) -> InlineKeyboardMarkup | None:
 def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -> Application:
     app = Application.builder().token(token).build()
     owner = filters.Chat(chat_id=chat_id)
+    state: dict = {}
 
     async def on_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         command = (update.effective_message.text or "").split()[0].lstrip("/").split("@")[0].lower()
@@ -184,9 +198,24 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
         await update.effective_message.reply_text(text)
 
     async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        msg = update.effective_message
+        ref = consent.parse_caption(msg.caption)
+        if ref:
+            target = cfg.data_path / "evidence" / f"consent-{ref[0]}-{ref[1]}-{msg.photo[-1].file_unique_id}.jpg"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            await (await msg.photo[-1].get_file()).download_to_drive(target)
+            await msg.reply_text("Zusage erhalten, ich prüfe den Screenshot …")
+            if state.get("llm") is None:
+                state["llm"] = LLM(conn, cfg)
+            pid, text = await asyncio.to_thread(consent.from_screenshot, conn, cfg, state["llm"], ref[0], ref[1],
+                                                target, msg.caption)
+            buttons = [("Aktivieren", f"confirm:perm:{pid}"), ("Verwerfen", f"discard:perm:{pid}")] if pid else []
+            await msg.reply_text(text, reply_markup=keyboard(buttons))
+            return
         cid = campaign_extract.awaiting(conn)
         if cid is None:
-            await update.effective_message.reply_text("Bild erhalten, aber gerade wartet keine Kampagne auf Regeln.")
+            await update.effective_message.reply_text(
+                "Bild erhalten. Für eine Zusage bitte als Bildunterschrift „zusage twitch:<kanal>“ schreiben.")
             return
         photo = update.effective_message.photo[-1]
         target = cfg.data_path / "evidence" / f"campaign-{cid}-screenshot-{photo.file_unique_id}.jpg"
@@ -210,6 +239,11 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
 
 async def notify(app: Application, chat_id: int, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
     await app.bot.send_message(chat_id=chat_id, text=text, reply_markup=keyboard(buttons or []))
+
+
+async def notify_html(app: Application, chat_id: int, text: str, buttons: list[tuple[str, str]] | None = None) -> None:
+    await app.bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML", reply_markup=keyboard(buttons or []),
+                               disable_web_page_preview=True)
 
 
 async def send_video(app: Application, chat_id: int, path, caption: str, buttons: list[tuple[str, str]]) -> None:

@@ -5,9 +5,10 @@ timezone: "Europe/Berlin"
 data_dir: data
 
 # D1: lokal auf dem Mac -> Puffer verkleinert (ca. 18 GB statt 55 GB)
-# D2: von Andy am 16.11.2026 ausdrücklich freigegeben, nur für Kampagnen-Streams
-#     (rights.check erlaubt recorder nur bei Erlaubnissen der Art "campaign").
-ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, allow_youtube_download: false }
+# D2: von Andy ausdrücklich freigegeben (16.11. Kampagnen, 17.11. auch schriftliche Zusagen von Streamern).
+#     rights.check erlaubt recorder nur bei Erlaubnissen der Art campaign, direct_written, direct_oauth.
+#     reserved_direct_slots: so viele Mitschnitt-Plätze bleiben für Streamer mit direkter Zusage (Gleis B, DE) frei.
+ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, reserved_direct_slots: 1, allow_youtube_download: false }
 signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15],
            chat_lag_s: 7, min_score: 1.5, zscore_window_s: 1200, min_history_s: 180, detect_delay_s: 90 }
 editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 60 }
@@ -21,6 +22,7 @@ transcription: { provider: groq, model: whisper-large-v3-turbo }   # D7
 discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft Auto VI"],
              interval_s: 120, gta_only: true, max_outreach_pages: 10,
              outreach: { languages: [de], min_viewers: 300, max_viewers: 5000, report_hour: 10,
+                         signature: "Andy", impressum_url: "",
                          extra_twitch_games: ["Grand Theft Auto V"], extra_kick_categories: ["Grand Theft Auto V"] } }
 # live: false = Testbetrieb (YouTube privat, TikTok nur Entwurf, Instagram übersprungen).
 # Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md).

@@ -10,7 +10,7 @@ Weicht die offizielle Doku von der Recherche (`01_KONZEPT.md`, Handoff Abschnitt
 | # | Thema | Voreinstellung (gilt ohne Antwort) | Antwort Andy |
 |---|---|---|---|
 | D1 | Laufort | Linux-Server, Docker Compose | **Lokal auf dem Mac** (16.11.) |
-| D2 | streamlink-Mitschnitt für Kampagnen | Nein (`ingest.allow_recorder: false`) | **Ja, nur für Kampagnen-Streams** (16.11., Andy: „bitte schalte streamlink-mitschnitt für kampagnen streams frei“). `allow_recorder: true`; `rights.check` erlaubt `recorder` nur bei Erlaubnissen der Art `campaign`, die ihn ausdrücklich in `ingest_modes` führen. Risiko (Sperre von Twitch-Account/Heim-IP) ist Andy bekannt. |
+| D2 | streamlink-Mitschnitt für Kampagnen | Nein (`ingest.allow_recorder: false`) | **Ja, für Kampagnen-Streams** (16.11., Andy: „bitte schalte streamlink-mitschnitt für kampagnen streams frei“) **und für Streamer mit schriftlicher Zusage** (17.11., Andy: „Ja, mit Zusage“). `allow_recorder: true`; `rights.check` erlaubt `recorder` nur bei Erlaubnissen der Art `campaign`, `direct_written`, `direct_oauth` (nicht `public_statement`), die ihn in `ingest_modes` führen. Ein Mitschnitt-Platz bleibt für direkte Zusagen reserviert. Risiko (Sperre von Twitch-Account/Heim-IP) ist Andy bekannt. |
 | D3 | Accounts (Handles, Plattform, Sprache, mit Zernio verbunden?) | 6 Accounts: EN/DE × TikTok/YouTube/Instagram | 6 Accounts, Andy legt sie nach `docs/EINRICHTUNG.md` an |
 | D4 | Posting-Dienst Zernio | Ja | **Ja** |
 | D5 | Freigabe-Modus per Telegram | Ja, bis < 5 % Ablehnungen über 50 Clips | **Ja** |
@@ -84,6 +84,11 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Kampagnen mit bereitgestelltem Material: Eingangsordner `data/inbox/kampagne-<id>/`, Verarbeitung erst nach Aktivierung, Highlights nur aus dem Ton (kein Chat).
 - Release-Regel (kein Material vor dem 19.11.) gilt nur für GTA-6-Inhalte, nicht für Kampagnen-Footage anderer Inhalte.
 - Outreach vor dem Release zusätzlich mit deutschen GTA-V-Streamern (Twitch/Kick), weil in der GTA-VI-Kategorie noch kaum Deutsche streamen.
+
+### Zusagen und Outreach (17.11.)
+- Mitschnitt hat Vorrang vor dem offiziellen Twitch-Weg, wenn beides erlaubt ist (Ton-Signal, lückenloser Puffer, keine öffentlichen Clips im Streamer-Kanal). Die Editor-Rolle ist damit nur noch ein Angebot im Anschreiben, keine Bedingung.
+- Zusage eintragen per Telegram: Screenshot mit Bildunterschrift „zusage twitch:<kanal>“ → Sonnet prüft, ob es eine klare Zustimmung ist, und liest Einschränkungen (Plattformen, Übersetzung, Zusammenschnitte) → Entwurf mit Screenshot als Nachweis → Andy tippt „Aktivieren“. Keine klare Zustimmung → nichts angelegt.
+- **Kein automatischer Versand von Anfragen** (Andy fragte am 17.11. danach): harte Regel R2 (keine Massen-DMs), Plattformen sperren dafür Konten, unverlangte Werbe-Mails sind nach § 7 UWG unzulässig. Stattdessen: fertige persönliche Nachricht je Kanal (Haiku schreibt den ersten Satz aus dem Stream-Titel, nichts Erfundenes), Kontakt-Hinweis, als Telegram-Karte mit Codeblock (Antippen kopiert) und Knopf „Angeschrieben“. Kleinere Kanäle zuerst (antworten eher).
 
 ---
 

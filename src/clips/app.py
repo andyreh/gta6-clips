@@ -24,7 +24,7 @@ from clips.signals import jobs as signal_jobs
 from clips.signals.chat import ChatCounter, TwitchChat
 from clips.core.config import Config, secret
 from clips.core.db import open_db
-from clips.core.telegram import build_app, notify, send_video
+from clips.core.telegram import build_app, notify, notify_html, send_video
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +51,9 @@ async def run(cfg: Config) -> None:
         async def send(text: str, buttons: list[tuple[str, str]]) -> None:
             await notify(tg, chat_id, text, buttons)
 
+        async def html_msg(text: str, buttons: list[tuple[str, str]]) -> None:
+            await notify_html(tg, chat_id, text, buttons)
+
         async def video(path, caption: str, buttons: list[tuple[str, str]]) -> None:
             await send_video(tg, chat_id, path, caption, buttons)
 
@@ -64,7 +67,7 @@ async def run(cfg: Config) -> None:
         handlers: dict[str, jobs.Handler] = {
             monitor.JOB_KIND: monitor.make_handler(conn, send),
             **campaign_jobs.make_handlers(conn, cfg, send),
-            **discovery.make_handlers(conn, cfg, send, http),
+            **discovery.make_handlers(conn, cfg, send, http, html_msg),
             **ingest_jobs.make_handlers(conn, cfg, send, recorder),
             **signal_jobs.make_handlers(conn, cfg, chat, counter, twitch),
             **editor_jobs.make_handlers(conn, cfg, send, http),

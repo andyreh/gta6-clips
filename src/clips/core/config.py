@@ -36,6 +36,7 @@ class IngestCfg(_Strict):
     allow_recorder: bool = False
     buffer_hours: float = 2
     max_parallel: int = 3
+    reserved_direct_slots: int = 1
     allow_youtube_download: bool = False
 
 
@@ -103,6 +104,8 @@ class OutreachCfg(_Strict):
     max_viewers: int = 5000
     report_hour: int = 10
     # Vor dem Release: auch deutsche GTA-V-Streamer anfragen (wechseln am Launch zu GTA 6)
+    signature: str = "Andy"
+    impressum_url: str = ""  # sobald vorhanden eintragen; erscheint dann im Gruß
     extra_twitch_games: list[str] = Field(default_factory=list)
     extra_kick_categories: list[str] = Field(default_factory=list)
 

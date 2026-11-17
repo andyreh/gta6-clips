@@ -9,7 +9,7 @@ from clips.discovery import LiveStream
 from clips.rights.registry import check
 from clips.rights.rules import KIND_PRIORITY, LANGUAGES, TARGET_PLATFORMS, Decision
 
-INGEST_ORDER = ("official", "recorder")  # offizieller Weg zuerst
+INGEST_ORDER = ("recorder", "official")  # Mitschnitt zuerst: liefert Ton-Signal und lückenlosen Puffer
 
 
 def eligibility(

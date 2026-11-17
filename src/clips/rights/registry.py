@@ -35,6 +35,11 @@ class RightsError(ValueError):
     pass
 
 
+# D2 (Andy, 16./17.11.): Mitschnitt bei Kampagnen und bei ausdrücklicher Zusage des Streamers,
+# nicht bei bloßen öffentlichen Aussagen.
+RECORDER_KINDS = ("campaign", "direct_written", "direct_oauth")
+
+
 # ---------------------------------------------------------------- Prüfung
 
 
@@ -175,8 +180,8 @@ def _permission_mismatch(
         return f"Sprache {language} nicht erlaubt"
     if ingest_mode not in json_list(p["ingest_modes"]):
         return f"Ingest-Modus {ingest_mode} nicht erlaubt"
-    if ingest_mode == "recorder" and p["kind"] != "campaign":
-        return "Mitschnitt nur für Kampagnen-Streams (D2)"
+    if ingest_mode == "recorder" and p["kind"] not in RECORDER_KINDS:
+        return "Mitschnitt nur bei Kampagne oder ausdrücklicher Zusage des Streamers (D2)"
     if p["kind"] == "campaign":
         if p["campaign_id"] is None:
             return "Kampagnen-Erlaubnis ohne Kampagne"

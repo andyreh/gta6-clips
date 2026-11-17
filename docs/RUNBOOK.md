@@ -33,12 +33,21 @@ Alle Befehle im Terminal im Projektordner: `cd /Users/andy/Developer/gta6-clips`
    (Finder: Gehe zu Ordner → `/Users/andy/Developer/gta6-clips/data/inbox`). Die Pipeline sucht die Highlights selbst.
 Im Terminal geht dasselbe mit `./clips campaigns join <Nr>`. Liste der Treffer: `./clips campaigns list`
 
-## Direkte Erlaubnis eines Streamers eintragen
+## Zusage eines Streamers eintragen (Telegram, empfohlen)
+Screenshot der Antwort in Telegram schicken, Bildunterschrift: `zusage twitch:<kanal>` (oder `kick:<kanal>`).
+Die Pipeline prüft, ob es eine klare Zustimmung ist, liest Einschränkungen aus und schickt „Aktivieren“/„Verwerfen“.
+
+## Outreach
+Täglich 10 Uhr kommen bis zu 15 Karten in Telegram: Kanal, Link, Kontakt-Hinweis und fertige Nachricht
+(Codeblock antippen = kopiert). Nach dem Senden „Angeschrieben“ tippen. Sofort erzeugen: `./clips discovery outreach`.
+Versendet wird nie automatisch.
+
+## Direkte Erlaubnis im Terminal eintragen (Alternative)
 1. Falls neu: `./clips rights add-streamer twitch <login> --language de`
 2. Entwurf mit Nachweis:
    ```
    ./clips rights add-permission twitch:<login> --kind direct_written \
-     --targets tiktok,youtube,instagram --languages de --ingest official \
+     --targets tiktok,youtube,instagram --languages de --ingest official,recorder \
      --evidence ~/Desktop/zusage.png
    ```
    `--translation` / `--compilation` nur, wenn ausdrücklich erlaubt.

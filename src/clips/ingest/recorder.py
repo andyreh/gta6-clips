@@ -86,12 +86,17 @@ class Recorder:
         stats = {"running": 0, "started": 0, "stopped": 0}
         desired: dict[int, sqlite3.Row] = {}
         if self.cfg.ingest.allow_recorder and not flags.is_set(conn, INGEST_PAUSE):
-            rows = [r for r in watchlist(conn, 50) if r["ingest_mode"] == "recorder"]
+            rows = [r for r in watchlist(conn, 50) if r["ingest_mode"] == "recorder" and may_record(conn, self.cfg, r)]
+            kinds = {r["id"]: conn.execute("SELECT kind FROM permissions WHERE id = ?",
+                                           (r["eligible_permission_id"],)).fetchone()["kind"] for r in rows}
+            direct = [r for r in rows if kinds[r["id"]] != "campaign"]
+            # Plätze für Streamer mit direkter Zusage (Gleis B, deutsche Streamer) freihalten, Rest nach Priorität
+            for r in direct[: self.cfg.ingest.reserved_direct_slots]:
+                desired[r["id"]] = r
             for r in rows:
                 if len(desired) >= self.cfg.ingest.max_parallel:
                     break
-                if may_record(conn, self.cfg, r):
-                    desired[r["id"]] = r
+                desired.setdefault(r["id"], r)
         for sid in list(self.running):
             if sid not in desired:
                 await self._stop(conn, sid, "nicht mehr erlaubt oder beendet")

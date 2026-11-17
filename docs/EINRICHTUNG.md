@@ -137,6 +137,7 @@ Zernio: alle 6 verbunden ja/nein
 .env eingetragen: Telegram, Anthropic, Twitch, Groq, Kick, Zernio
 ```
 
-## 7. Dienstag tagsüber: Outreach (Gleis B)
-- [ ] Liste deutscher Streamer kommt von der Pipeline (Block 2). Bis dahin: auf twitch.tv/directory die Kategorie „Grand Theft Auto VI“ (ab Release) bzw. „Just Chatting“/GTA V mit Sprache Deutsch durchsehen, Kanäle mit 300–5.000 Zuschauern notieren.
-- [ ] Anschreiben aus dem Handoff, Anhang A, selbst verschicken (Mail, Twitch-Flüstern, Discord). Antworten als Screenshot sichern – das ist der Nachweis.
+## 7. Outreach (Gleis B, deutsche Streamer)
+- [ ] Täglich um 10 Uhr kommen Karten in Telegram: Kanal, Link, wo du ihn erreichst, fertige Nachricht. Codeblock antippen → kopiert → beim Streamer einfügen und senden → „Angeschrieben“ tippen.
+- [ ] Sobald das Impressum steht: Link in `config/config.yaml` bei `impressum_url` eintragen (erscheint dann im Gruß). Und `./clips twitch connect` ausführen, damit dein Twitch-Name in der Nachricht steht.
+- [ ] Kommt ein „Ja“: Screenshot in Telegram schicken, Bildunterschrift `zusage twitch:<kanal>` → „Aktivieren“.

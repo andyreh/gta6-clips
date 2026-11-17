@@ -428,9 +428,18 @@ def discovery_outreach() -> None:
     """Outreach-CSV jetzt schreiben (sonst täglich um 10 Uhr)."""
     from clips.discovery import outreach
 
+    from clips.editor.llm import LLM
+    from clips.ingest import tokens
+
     cfg, conn = _ctx()
-    path, rows = outreach.export(conn, cfg)
-    typer.echo(outreach.summary(path, rows) if path else "Keine neuen Kandidaten.")
+    editor = tokens.load(cfg, "twitch-editor") or {}
+    path, rows, messages = outreach.export(conn, cfg, llm=LLM(conn, cfg), andy_twitch=editor.get("login"))
+    if not path:
+        typer.echo("Keine neuen Kandidaten.")
+        return
+    typer.echo(outreach.summary(path, rows))
+    for r in rows[:15]:
+        typer.echo(f"\n--- {r['display_name']} · {outreach.channel_url(r['platform'], r['login'])}\n{messages[r['id']]}")
 
 
 if __name__ == "__main__":

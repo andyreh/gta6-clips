@@ -147,12 +147,24 @@ async def test_recorder_respects_switch_and_mode(conn, cfg, ff):
     assert (await rec.sync(conn))["started"] == 0
 
 
-async def test_direct_permission_never_recorded(conn, cfg):
+async def test_direct_consent_recorded_with_reserved_slot(conn, cfg, ff):
+    cfg = cfg.model_copy(update={"ingest": cfg.ingest.model_copy(update={"max_parallel": 1})})
+    await _campaign_stream(conn, cfg, login="paid")  # Kampagne mit höherer Priorität
     sid = registry.add_streamer(conn, "twitch", "direct", status="watch")
     pid = registry.add_permission(conn, sid, "direct_written", ["tiktok"], ["de"], ["official", "recorder"],
                                   evidence_url="x", valid_from=NOW - timedelta(days=1))
     registry.confirm(conn, pid)
-    await process(conn, cfg, Fetched(register={"twitch": [ls("direct").model_copy(update={"started_at": NOW})]}),
+    await process(conn, cfg, Fetched(register={"twitch": [ls("paid", lang="en").model_copy(update={"started_at": NOW}),
+                                                          ls("direct", viewers=50).model_copy(update={"started_at": NOW})]}),
                   Inbox(), NOW)
-    row = conn.execute("SELECT st.*, s.login FROM streams st JOIN streamers s ON s.id = st.streamer_id").fetchone()
-    assert row["ingest_mode"] == "official" and not may_record(conn, cfg, row)
+    row = conn.execute("SELECT st.*, s.login FROM streams st JOIN streamers s ON s.id = st.streamer_id "
+                       "WHERE s.login = 'direct'").fetchone()
+    assert row["ingest_mode"] == "recorder" and may_record(conn, cfg, row)
+    rec = Recorder(cfg, Inbox(), fake_command(ff))
+    try:
+        await rec.sync(conn)
+        logins = {conn.execute("SELECT s.login FROM streams st JOIN streamers s ON s.id = st.streamer_id WHERE st.id = ?",
+                               (k,)).fetchone()[0] for k in rec.running}
+        assert logins == {"direct"}  # einziger Platz geht an die direkte Zusage
+    finally:
+        await rec.stop_all(conn)

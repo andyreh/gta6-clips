@@ -154,13 +154,27 @@ async def test_outreach_candidates_and_export(conn, cfg):
                ls("kickmid", 800, platform="kick")]
     stats = await process(conn, cfg, Fetched(outreach=streams), Inbox(), NOW)
     assert stats["outreach"] == 2
-    path, rows = outreach.export(conn, cfg, NOW)
-    assert [r["login"] for r in rows] == ["mid", "kickmid"]
+    path, rows, messages = outreach.export(conn, cfg, NOW, andy_twitch="andy_clips")
+    assert [r["login"] for r in rows] == ["kickmid", "mid"]  # kleinere Kanäle zuerst
+    by_login = {r["login"]: messages[r["id"]] for r in rows}
+    assert "Editor: andy_clips" in by_login["mid"] and "Editor" not in by_login["kickmid"]  # Kick ohne Editor-Weg
+    assert by_login["mid"].startswith("Hi Mid,\n")
     text = path.read_text(encoding="utf-8")
-    assert "https://www.twitch.tv/mid" in text and "https://kick.com/kickmid" in text
-    assert (path.parent / "ANSCHREIBEN.txt").exists()
-    assert outreach.export(conn, cfg, NOW) == (None, [])  # nichts doppelt
-    assert "2 neue" in outreach.summary(path, rows)
+    assert "https://www.twitch.tv/mid" in text and "twitch.tv/mid/about" in text
+    assert outreach.export(conn, cfg, NOW) == (None, [], {})  # nichts doppelt
+    card = outreach.telegram_card(rows[1], by_login["mid"], 2, 2)
+    assert card.startswith("2/2 · <b>Mid</b>") and "<pre>Hi Mid," in card
+
+
+async def test_outreach_personal_opener(conn, cfg):
+    from clips.editor.llm import LLM
+    from test_editor import FakeClient
+
+    await process(conn, cfg, Fetched(outreach=[ls("mid", 1500)]), Inbox(), NOW)
+    fc = FakeClient([{"saetze": [{"kanal": "mid", "satz": "dein GTA-6-Tag-1-Stream ist mir aufgefallen."}]}])
+    _, rows, messages = outreach.export(conn, cfg, NOW, llm=LLM(conn, cfg, fc))
+    assert messages[rows[0]["id"]].startswith("Hi Mid, dein GTA-6-Tag-1-Stream ist mir aufgefallen.\nich baue")
+    assert fc.calls[0]["model"] == "claude-haiku-5-5"
 
 
 def test_outreach_next_run_is_10_local(cfg):

@@ -177,7 +177,27 @@ def watchlist(conn: sqlite3.Connection, limit: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-def make_handlers(conn: sqlite3.Connection, cfg: Config, notify: Notify, http: httpx.Client) -> dict[str, jobs.Handler]:
+async def send_outreach(conn: sqlite3.Connection, cfg: Config, notify: Notify, notify_html: Notify | None,
+                        limit: int = 15) -> int:
+    """Outreach-Liste erzeugen und je Kanal eine fertige Nachricht schicken (Knopf „Angeschrieben“)."""
+    from clips.editor.llm import LLM
+    from clips.ingest import tokens
+
+    editor = tokens.load(cfg, "twitch-editor") or {}
+    path, rows, messages = await asyncio.to_thread(outreach.export, conn, cfg, None, LLM(conn, cfg), editor.get("login"))
+    if not path:
+        return 0
+    await notify(outreach.summary(path, rows, limit), [])
+    if notify_html is not None:
+        top = rows[:limit]
+        for n, r in enumerate(top, 1):
+            await notify_html(outreach.telegram_card(r, messages[r["id"]], n, len(top)),
+                              [("Angeschrieben", f"contacted:out:{r['id']}")])
+    return len(rows)
+
+
+def make_handlers(conn: sqlite3.Connection, cfg: Config, notify: Notify, http: httpx.Client,
+                  notify_html: Notify | None = None) -> dict[str, jobs.Handler]:
     disc = Discovery.from_env(cfg, http)
     warned = {"missing": False}
 
@@ -196,9 +216,7 @@ def make_handlers(conn: sqlite3.Connection, cfg: Config, notify: Notify, http: h
 
     async def export(payload: dict) -> None:
         jobs.ensure_scheduled(conn, outreach.EXPORT_JOB, outreach.next_run(cfg))
-        path, rows = outreach.export(conn, cfg)
-        if path:
-            await notify(outreach.summary(path, rows), [])
+        await send_outreach(conn, cfg, notify, notify_html)
 
     return {JOB_KIND: poll, outreach.EXPORT_JOB: export}
 
