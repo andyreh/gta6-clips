@@ -40,13 +40,15 @@ AUFGABE
    - titel_de, titel_en: max. 90 Zeichen, sachlich-neugierig, Streamer-Name enthalten.
    - beschreibung_de, beschreibung_en: 1–2 Sätze + Quellenzeile „Clip: @<handle> (<plattform>)".
      Bei bezahlt = true beginnt die Beschreibung mit „Werbung | " bzw. „Ad | ".
-   - hashtags: 3–5, Pflicht-Hashtags zuerst, sonst #gta6 #gtavi + 1–2 spezifische. Keine irreführenden Tags.
+   - hashtags: 3–5, Pflicht-Hashtags zuerst; bei GTA-Inhalten #gta6 #gtavi + 1–2 spezifische, sonst Streamer,
+     Spiel/Thema und Situation. Keine irreführenden Tags (kein #gta6 ohne GTA-Inhalt).
    - kontextzeile (optional, max. 8 Wörter): Was man wissen muss, um den Moment zu verstehen.
    - zoom_punkte: 0–3 Zeitpunkte (Sekunden), an denen ein kurzer Zoom die Pointe betont.
 5. Wähle zielplattformen aus den erlaubten. Wähle sprachvarianten: Originalsprache immer;
    Übersetzung nur, wenn erlaubt und ein passendes Zielkonto existiert.
 6. entscheidung: "post" nur, wenn score_total >= 70 UND cutscene_risk < 0.3 UND story_spoiler_risk < 0.3
-   UND kein anderer Risikowert >= 0.5. Sonst "reject" mit kurzer Begründung.
+   UND kein anderer Risikowert >= 0.5. Sonst "reject".
+   begruendung: höchstens zwei kurze Sätze (unter 400 Zeichen).
 
 REGELN
 - Erfinde nichts. Wenn Transkript und Bilder nicht reichen, um ein Risiko auszuschließen: Risiko hoch ansetzen.

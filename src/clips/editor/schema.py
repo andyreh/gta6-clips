@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 RISKS = ("cutscene_risk", "story_spoiler_risk", "gewalt_erste_15s", "musik_risk", "sexual_risk",
          "hassrede_risk", "dritte_personen_risk", "negativdarstellung_risk")
@@ -71,13 +71,19 @@ class ChiefDecision(_M):
     titel_en: str = Field(max_length=90)
     beschreibung_de: str = Field(max_length=300)
     beschreibung_en: str = Field(max_length=300)
-    hashtags: list[str] = Field(min_length=3, max_length=5)
+    hashtags: list[str] = Field(min_length=1, max_length=5)  # Prompt verlangt 3–5; zu wenige kosten keinen Neuversuch
     zoom_punkte: list[float] = Field(default_factory=list, max_length=3)
     layout_empfehlung: Literal["split_facecam", "gameplay_blurpad", "gameplay_crop"] | None = None
     zielplattformen: list[Platform]
     sprachvarianten: list[Literal["de", "en"]]
     entscheidung: Literal["post", "reject"]
     begruendung: str = Field(max_length=400)
+
+    @field_validator("begruendung", mode="before")
+    @classmethod
+    def _kuerzen(cls, v):
+        # Nur Erklärtext: zu lang ist kein Grund, die ganze Entscheidung zu verwerfen
+        return v[:400] if isinstance(v, str) else v
 
 
 def _obj(props: dict, required: list[str] | None = None) -> dict:

@@ -145,14 +145,15 @@ def find_peaks(fused: list[float], min_score: float, min_gap: int, lo: int = 0, 
     return chosen
 
 
-def detect_range(conn: sqlite3.Connection, cfg: Config, stream_id: int, eval_from: int, eval_to: int) -> list[Peak]:
+def detect_range(conn: sqlite3.Connection, cfg: Config, stream_id: int, eval_from: int, eval_to: int,
+                 min_score: float | None = None) -> list[Peak]:
     """Spitzen im Bereich [eval_from, eval_to) (Unix-Sekunden), mit Vorlauf für die Normalisierung."""
     t0 = eval_from - cfg.signals.zscore_window_s
     series = build_series(conn, cfg, stream_id, t0, eval_to)
     if not series:
         return []
     fused, z = fuse(cfg, series)
-    idx = find_peaks(fused, cfg.signals.min_score, cfg.signals.min_peak_gap_s, eval_from - t0, eval_to - t0)
+    idx = find_peaks(fused, cfg.signals.min_score if min_score is None else min_score, cfg.signals.min_peak_gap_s, eval_from - t0, eval_to - t0)
     return [Peak(t0 + i, round(fused[i], 3), {k: round(v[i], 2) for k, v in z.items()}) for i in idx]
 
 

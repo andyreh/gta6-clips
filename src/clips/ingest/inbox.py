@@ -24,6 +24,9 @@ from clips.signals.jobs import EDITOR_JOB
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".ts", ".m4v", ".webm"}
 SCAN_JOB = "inbox.scan"
 SETTLE_S = 60  # Datei erst nehmen, wenn sie eine Minute nicht mehr gewachsen ist
+# Footage hat nur das Lautheitssignal; bei 1,5 blieben aus drei Stunden nur 5 Spitzen übrig.
+# Die stärksten (bis max_candidates) gehen an die Redaktion, die aussortiert.
+FOOTAGE_MIN_SCORE = 1.0
 
 
 def root(cfg: Config) -> Path:
@@ -52,7 +55,8 @@ def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidate
     start = int(parse_iso(stream["started_at"]).timestamp())
     end = int(parse_iso(stream["ended_at"]).timestamp())
     before, after = cfg.signals.window
-    peaks = fuse.detect_range(conn, cfg, stream_id, start + cfg.signals.min_history_s, end - after)
+    peaks = fuse.detect_range(conn, cfg, stream_id, start + cfg.signals.min_history_s, end - after,
+                             min_score=FOOTAGE_MIN_SCORE)
     limit = max(3, min(max_candidates, (end - start) // 180))
     created = []
     for p in peaks[:limit]:
