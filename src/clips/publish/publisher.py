@@ -7,6 +7,7 @@ Sicherheitsnetze: Notbremse/Pause werden direkt vor dem Senden geprüft, die Rec
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import uuid
 from collections.abc import Awaitable, Callable
@@ -101,7 +102,9 @@ def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: 
                     madeForKids=False, containsSyntheticMedia=False)
         body["tags"] = [t.lstrip("#") for t in tags]
     elif post["platform"] == "instagram":
-        data.update(shareToFeed=True, isPaidPartnership=paid)
+        data["shareToFeed"] = True
+        if paid and account["paid_label_ok"]:
+            data["isPaidPartnership"] = True  # nur mit Facebook-Login-Verbindung, sonst lehnt Instagram ab
     body["platforms"] = [{"platform": post["platform"], "accountId": account["zernio_account_id"],
                           "platformSpecificData": data}]
     return body
@@ -131,7 +134,12 @@ async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id:
         return "cancelled"
     if post["live"] != int(cfg.publish.live):
         conn.execute("UPDATE posts SET live = ? WHERE id = ?", (int(cfg.publish.live), post_id))
-    levels = zc.tiktok_privacy_levels(account["zernio_account_id"]) if post["platform"] == "tiktok" and cfg.publish.live else None
+    levels = None
+    if post["platform"] == "tiktok" and cfg.publish.live:
+        try:
+            levels = zc.tiktok_privacy_levels(account["zernio_account_id"])
+        except Exception:
+            levels = None  # Zernios TikTok-for-Business-Verbindung: Videos ohnehin nur PUBLIC_TO_EVERYONE
     body = build_body(cfg, post, account, _media_url(conn, zc, clip), levels)
     conn.execute("UPDATE posts SET status = 'sending' WHERE id = ?", (post_id,))
     try:
@@ -217,26 +225,49 @@ async def remind(conn: sqlite3.Connection, submission_id: int, notify: Notify) -
                      [("Eingereicht", f"submitted:sub:{submission_id}")])
 
 
+def language_from(handle: str, profile_name: str) -> str:
+    """Sprache aus Handle (…de / …en, z. B. leonida.clip.de) oder Profilnamen („DE“); sonst en."""
+    for text in (handle or "", profile_name or ""):
+        t = text.lower().strip("@ ")
+        if re.search(r"(^|[._\- ])de$", t):
+            return "de"
+        if re.search(r"(^|[._\- ])en$", t):
+            return "en"
+    return "en"
+
+
 def sync_accounts(conn: sqlite3.Connection, zc: ZernioClient) -> int:
-    """Konten aus Zernio übernehmen. Sprache aus dem Profilnamen („DE“ → de, sonst en), änderbar per CLI."""
-    profiles = {p.get("_id"): p.get("name", "") for p in zc.profiles()}
-    health = {h.get("accountId"): h for h in zc.accounts_health()}
+    """Konten aus Zernio übernehmen (GET /v1/accounts: _id, platform, username, profileId, isActive).
+
+    Sprache aus Handle bzw. Profilnamen, per CLI änderbar. Profile/Health sind nur Zusatzinfos und dürfen fehlen.
+    """
+    try:
+        profiles = {p.get("_id"): p.get("name", "") for p in zc.profiles()}
+    except Exception:
+        profiles = {}
     n = 0
     for a in zc.accounts():
-        aid = a.get("_id") or a.get("accountId")
-        h = health.get(aid, {})
-        pname = profiles.get(h.get("profileId") or a.get("profileId"), "")
-        lang = "de" if "DE" in pname.upper().split() or pname.upper().endswith("DE") else "en"
-        handle = h.get("username") or a.get("username") or a.get("name") or aid
+        aid = a.get("_id") or a.get("accountId") or a.get("id")
+        if not aid:
+            continue
+        prof = a.get("profileId")
+        if isinstance(prof, dict):  # die API liefert das Profil teils als Objekt
+            pname = prof.get("name", "") or profiles.get(prof.get("_id"), "")
+        else:
+            pname = profiles.get(prof, "")
+        handle = (a.get("username") or a.get("displayName") or aid).lstrip("@")
+        lang = language_from(handle, pname)
+        status = "active" if a.get("isActive", True) else "inactive"
         exists = conn.execute("SELECT id FROM accounts WHERE zernio_account_id = ?", (aid,)).fetchone()
         if exists:
-            conn.execute("UPDATE accounts SET handle = ?, profile_name = ?, platform = ? WHERE id = ?",
-                         (handle, pname, a.get("platform"), exists["id"]))
+            conn.execute("UPDATE accounts SET handle = ?, profile_name = ?, platform = ?, status = ? WHERE id = ?",
+                         (handle, pname, a.get("platform"), status, exists["id"]))
         else:
             conn.execute(
                 "INSERT INTO accounts (platform, handle, language, brand, zernio_account_id, min_gap_minutes, status, "
-                "warmup_started_at, profile_name) VALUES (?,?,?,?,?,NULL,'active',?,?)",
-                (a.get("platform"), handle, lang, "Leonida Clips" + (" DE" if lang == "de" else ""), aid, iso(utcnow()), pname),
+                "warmup_started_at, profile_name) VALUES (?,?,?,?,?,NULL,?,?,?)",
+                (a.get("platform"), handle, lang, "Leonida Clips" + (" DE" if lang == "de" else ""), aid, status,
+                 iso(utcnow()), pname),
             )
         n += 1
     return n

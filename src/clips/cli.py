@@ -375,6 +375,14 @@ def accounts_list() -> None:
         typer.echo(f"#{a['id']:>2} {a['platform']:<10} {a['language']}  {a['handle']}  (Profil {a['profile_name'] or '-'}, {a['status']})")
 
 
+@accounts_app.command("set-paid-label")
+def accounts_set_paid_label(account_id: int, on: bool = typer.Option(True, "--on/--off")) -> None:
+    """Instagram: Label „Bezahlte Partnerschaft“ setzen (nur wenn in Zernio über Facebook Login verbunden)."""
+    _, conn = _ctx()
+    conn.execute("UPDATE accounts SET paid_label_ok = ? WHERE id = ?", (int(on), account_id))
+    typer.echo("Gespeichert.")
+
+
 @accounts_app.command("set-language")
 def accounts_set_language(account_id: int, language: str = typer.Argument(..., help="de | en")) -> None:
     _, conn = _ctx()

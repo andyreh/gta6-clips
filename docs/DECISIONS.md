@@ -96,6 +96,12 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Englische Vorlage für EN-Streamer ergänzt (Kanal „Leonida Clips“).
 - Projekt-Postfach ist **leonidas.clips96@gmail.com** (Chrome `/u/1`). Die ersten 16 Entwürfe landeten versehentlich im privaten Konto (`/u/0` öffnet immer das erste angemeldete Konto); sie wurden dort gelöscht und im Projektkonto neu angelegt. Vor jeder Gmail-Aktion Kontotitel prüfen.
 
+### Zernio live (18.11.)
+- `GET /v1/accounts` liefert `_id`, `platform`, `username`, `displayName`, `isActive`, `profileId` (teils als Objekt), `permissions`. Sprache wird aus dem Handle abgeleitet (`.en`/`.de`), sonst aus dem Profilnamen.
+- Jede neue TikTok-Verbindung läuft über Zernios „TikTok for Business“-App: Videos nur `PUBLIC_TO_EVERYONE` oder `draft: true`. Kein verifiziertes TikTok-Business-Konto nötig; Probelauf (`dryRun`) für TikTok EN: „Account can publish now“.
+- Instagram EN ist per Instagram-Login verbunden (Scopes `instagram_business_*`). `isPaidPartnership` nur bei Konten mit `paid_label_ok` (nach Facebook-Login-Verbindung per CLI setzen), sonst würde Instagram den Post ablehnen; R3 bleibt über Bild + „Ad |“ erfüllt.
+- Abfrage der TikTok-Sichtbarkeitsstufen ist optional (Fehler → PUBLIC_TO_EVERYONE).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

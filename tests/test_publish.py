@@ -167,16 +167,28 @@ async def test_campaign_submission_with_deadline(conn, cfg, ff, tmp_path):
     assert post["is_paid"] == 1 and post["description"].startswith("Werbung | ")
 
 
-def test_sync_accounts_language_from_profile(conn):
+def test_sync_accounts_language_from_handle_and_profile(conn):
     def handler(req):
         if req.url.path.endswith("/profiles"):
-            return httpx.Response(200, json={"profiles": [{"_id": "p1", "name": "EN"}, {"_id": "p2", "name": "DE"}]})
-        if req.url.path.endswith("/accounts/health"):
-            return httpx.Response(200, json={"accounts": [{"accountId": "a1", "username": "leonidaclips", "profileId": "p1"},
-                                                          {"accountId": "a2", "username": "leonidaclipsde", "profileId": "p2"}]})
-        return httpx.Response(200, json={"accounts": [{"_id": "a1", "platform": "tiktok"}, {"_id": "a2", "platform": "tiktok"}]})
+            return httpx.Response(200, json={"profiles": [{"_id": "p1", "name": "Default"}, {"_id": "p2", "name": "DE"}]})
+        return httpx.Response(200, json={"accounts": [
+            {"_id": "a1", "platform": "tiktok", "username": "leonida.clips.en", "profileId": {"_id": "p1", "name": "Default"}, "isActive": True},
+            {"_id": "a2", "platform": "tiktok", "username": "leonida.clip.de", "profileId": "p1", "isActive": True},
+            {"_id": "a3", "platform": "instagram", "username": "leonidaclips", "profileId": "p2", "isActive": False}]})
 
     zc = ZernioClient("sk", httpx.Client(transport=httpx.MockTransport(handler)))
-    assert publisher.sync_accounts(conn, zc) == 2
-    langs = {r["handle"]: r["language"] for r in conn.execute("SELECT handle, language FROM accounts")}
-    assert langs == {"leonidaclips": "en", "leonidaclipsde": "de"}
+    assert publisher.sync_accounts(conn, zc) == 3
+    rows = {r["handle"]: (r["language"], r["status"]) for r in conn.execute("SELECT handle, language, status FROM accounts")}
+    assert rows == {"leonida.clips.en": ("en", "active"), "leonida.clip.de": ("de", "active"), "leonidaclips": ("de", "inactive")}
+
+
+def test_instagram_paid_label_only_with_facebook_login(conn, cfg):
+    aid = _account(conn, "instagram", "en")
+    acc = conn.execute("SELECT * FROM accounts WHERE id = ?", (aid,)).fetchone()
+    pid = conn.execute("INSERT INTO posts (account_id, platform, title, description, hashtags, is_paid, status, idempotency_key) "
+                       "VALUES (?, 'instagram', 't', 'Ad | x', '[]', 1, 'scheduled', 'k1')", (aid,)).lastrowid
+    post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
+    assert "isPaidPartnership" not in publisher.build_body(cfg, post, acc, "u")["platforms"][0]["platformSpecificData"]
+    conn.execute("UPDATE accounts SET paid_label_ok = 1 WHERE id = ?", (aid,))
+    acc = conn.execute("SELECT * FROM accounts WHERE id = ?", (aid,)).fetchone()
+    assert publisher.build_body(cfg, post, acc, "u")["platforms"][0]["platformSpecificData"]["isPaidPartnership"] is True

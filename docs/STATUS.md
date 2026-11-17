@@ -18,8 +18,11 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 - D2 erweitert: Mitschnitt auch bei schriftlicher Zusage; Zusage per Screenshot in Telegram; Outreach-Karten mit fertiger Nachricht (kein automatischer Versand).
 - 132 Tests grün.
 
+- Zernio live geprüft (18.11.): TikTok EN und Instagram EN verbunden und übernommen; TikTok-Probelauf „Account can publish now“ (öffentlich möglich, kein Business-Nachweis nötig). Instagram per Instagram-Login → Partnerschafts-Label aus.
+- Logo und Banner unter `assets/branding/` (Banner zusätzlich 2560×1440 für YouTube).
+
 ## Nicht geprüft
-- Zernio gegen die echte API (Schlüssel und Konten fehlen noch); Feldnamen aus der Doku, Konto-ID-Feld (`_id` vs. `accountId`) beim ersten `./clips accounts sync` prüfen.
+- Echter Post über Zernio (bisher nur Upload + Probelauf).
 - Offizieller Twitch-Weg live (braucht `./clips twitch connect` und einen Streamer mit Editor-Rolle).
 - Mitschnitt mit echtem Stream (erst mit aktiver Kampagnen-Erlaubnis für einen Twitch/Kick-Streamer).
 - Ende-zu-Ende an einem echten GTA-6-Moment (ab Release).
@@ -30,7 +33,9 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 - Nach dem Launch: übersetzte Varianten, M10 Analytics und Lernschleife, streamclipping.ai.
 
 ## Blocker / Wartet auf Andy
-- Kampagne 14: „Aktivieren“ tippen, Material in `data/inbox/kampagne-14` legen.
+- **Zernio: DE-Konten (TikTok, Instagram) und beide YouTube-Kanäle nachverbinden** (je 6 $/Monat) – ohne DE-Konten keine Clips deutscher Streamer.
+- Instagram EN: Anzeigename „GTA VI Clips“ → „Leonida Clips“ (Markenrecht); nach Facebook-Freischaltung über Facebook Login neu verbinden.
+- Kampagne 14: Material in `data/inbox/kampagne-14` legen (aktiv ist sie).
 - Outreach-Karten abarbeiten, Zusagen als Screenshot schicken.
 - Autostart einrichten (`./clips service install`) – Freigabe offen.
 - Zernio, sechs Konten, Content Rewards (Social-Konten verifizieren), Twitch-Account verbinden.
