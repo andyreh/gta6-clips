@@ -102,6 +102,11 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Instagram EN ist per Instagram-Login verbunden (Scopes `instagram_business_*`). `isPaidPartnership` nur bei Konten mit `paid_label_ok` (nach Facebook-Login-Verbindung per CLI setzen), sonst würde Instagram den Post ablehnen; R3 bleibt über Bild + „Ad |“ erfüllt.
 - Abfrage der TikTok-Sichtbarkeitsstufen ist optional (Fehler → PUBLIC_TO_EVERYONE).
 
+### Ausnahme YouTube-Download Kampagne 14 (18.11.)
+- Andy (18.11.): „Hiermit erlaube ich dir dich über die projektregeln in diesem spezifischen Punkt hinwegzusetzen und den YouTube Inhalt herunterzuladen“.
+- Umfang: **einmalig** das Video `youtube.com/live/Kyv61l2vF6M` (IShowSpeed, Stream 6.11.2026), nur der von der Kampagne erlaubte Abschnitt ab 2:56:29 bis zum Ende, max. 1080p, als Material für Kampagne 14 (Expedia × IShowSpeed), deren Briefing genau dieses Footage freigibt.
+- Andy wurde vorher auf das Risiko hingewiesen (YouTube-Nutzungsbedingungen, § 95a UrhG). Die Pipeline lädt weiterhin nie selbst von YouTube (`ingest.allow_youtube_download: false`, R5 unverändert); der Download erfolgt von Hand außerhalb der Pipeline.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
