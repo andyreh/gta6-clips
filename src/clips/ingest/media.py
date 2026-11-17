@@ -73,6 +73,16 @@ def covering(segs: list[Segment], start: datetime, end: datetime) -> list[Segmen
     return chosen
 
 
+def _input_args(chosen: list[Segment], start: datetime, listing: Path) -> list[str]:
+    """Eingabe für ffmpeg: Eine Datei → direkt springen (-ss vor -i, schnell und bei Neu-Kodierung bildgenau).
+    Mehrere kurze Segmente → Verkettungsliste, Sprung als Ausgabe-Option (dekodiert höchstens ein Segment)."""
+    offset = max((start - chosen[0].start).total_seconds(), 0)
+    if len(chosen) == 1:
+        return ["-ss", f"{offset:.3f}", "-i", str(chosen[0].path.resolve())]
+    listing.write_text("".join(f"file '{s.path.resolve()}'\n" for s in chosen), encoding="utf-8")
+    return ["-f", "concat", "-safe", "0", "-i", str(listing), "-ss", f"{offset:.3f}"]
+
+
 def extract(cfg: Config, buffer_dir: Path, start: datetime, end: datetime, out: Path) -> Path:
     """Schneidet [start, end] bildgenau heraus (H.264/AAC), auch über Segmentgrenzen."""
     if end <= start:
@@ -80,14 +90,10 @@ def extract(cfg: Config, buffer_dir: Path, start: datetime, end: datetime, out: 
     chosen = covering(segments(cfg, buffer_dir), start, end)
     out.parent.mkdir(parents=True, exist_ok=True)
     listing = out.with_suffix(".concat.txt")
-    listing.write_text("".join(f"file '{s.path.resolve()}'\n" for s in chosen), encoding="utf-8")
-    offset = (start - chosen[0].start).total_seconds()
-    dur = (end - start).total_seconds()
     try:
         tools.run([
             tools.ffmpeg(cfg), "-hide_banner", "-loglevel", "error", "-y",
-            "-f", "concat", "-safe", "0", "-i", str(listing),
-            "-ss", f"{max(offset, 0):.3f}", "-t", f"{dur:.3f}",
+            *_input_args(chosen, start, listing), "-t", f"{(end - start).total_seconds():.3f}",
             "-map", "0:v:0", "-map", "0:a:0?",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out),
@@ -102,12 +108,10 @@ def extract_audio(cfg: Config, buffer_dir: Path, start: datetime, end: datetime,
     chosen = covering(segments(cfg, buffer_dir), start, end)
     out.parent.mkdir(parents=True, exist_ok=True)
     listing = out.with_suffix(".concat.txt")
-    listing.write_text("".join(f"file '{s.path.resolve()}'\n" for s in chosen), encoding="utf-8")
     try:
         tools.run([
             tools.ffmpeg(cfg), "-hide_banner", "-loglevel", "error", "-y",
-            "-f", "concat", "-safe", "0", "-i", str(listing),
-            "-ss", f"{max((start - chosen[0].start).total_seconds(), 0):.3f}", "-t", f"{(end - start).total_seconds():.3f}",
+            *_input_args(chosen, start, listing), "-t", f"{(end - start).total_seconds():.3f}",
             "-vn", "-ac", "1", "-ar", str(rate), str(out),
         ], timeout=300)
     finally:

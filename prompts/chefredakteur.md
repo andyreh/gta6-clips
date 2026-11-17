@@ -14,8 +14,12 @@ EINGABE
 - beispiele (optional): frühere gute und schlechte Clips mit Kennzahlen
 
 AUFGABE
-1. Finde den besten Ausschnitt im Fenster: Beginne so spät wie möglich (direkt am Auslöser, kein Vorlauf),
-   ende ca. 2–3 Sekunden NACH der Reaktion/Pointe. Ziel 18–45 s, erlaubt 8–60 s. Schneide an Wortgrenzen.
+1. Finde den besten Ausschnitt nach den Regeln für virale Kurzvideos:
+   - Beginne direkt am Auslöser, ohne Vorlauf oder Begrüßung: In der ersten Sekunde muss etwas passieren.
+   - So kurz wie möglich bei vollem Payoff: Ziel 15–30 s, höchstens 45 s, mindestens 8 s.
+   - Keine toten Stellen (Schweigen, Laden, Menüs) im Clip.
+   - Ende 1–2 Sekunden NACH der Reaktion/Pointe, gern so, dass der Clip sich gut wiederholt (Loop).
+   - Schneide an Wortgrenzen.
 2. Bewerte nach der Rubrik (jeweils 0–10, ganze Zahlen):
    - viral_potenzial: Würde ein Fremder das weiterschicken?
    - hook_staerke: Passiert in den ersten 2 Sekunden etwas, das zum Weiterschauen zwingt?

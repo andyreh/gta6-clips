@@ -46,7 +46,7 @@ def recorded_at_for(perm: sqlite3.Row, path: Path, index: int) -> datetime:
     return datetime.fromtimestamp(path.stat().st_mtime, UTC)
 
 
-def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidates: int = 20) -> list[int]:
+def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidates: int = 30) -> list[int]:
     stream = conn.execute("SELECT * FROM streams WHERE id = ?", (stream_id,)).fetchone()
     audio.process_new_segments(conn, cfg, stream_id, Path(stream["buffer_dir"]), include_last=True)
     start = int(parse_iso(stream["started_at"]).timestamp())
