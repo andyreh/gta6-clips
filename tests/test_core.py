@@ -190,3 +190,12 @@ async def test_reminder_job_sends_text(conn):
 
     await reminders.make_handlers(notify)[reminders.JOB]({"text": "Regeln neu bewerten"})
     assert sent == ["Erinnerung: Regeln neu bewerten"]
+
+
+def test_status_report_without_llm(conn, cfg):
+    from clips.core import status
+    from clips.core.db import iso, utcnow
+
+    conn.execute("INSERT INTO campaigns (source, external_id, title, url, status) VALUES ('content_rewards', 'x', 'Lacy Pool', 'u', 'active')")
+    text = status.report_text(conn, cfg, iso(utcnow()))
+    assert text.startswith("📊 Update") and "Kosten heute" in text and "Jobs erledigt" in text

@@ -11,7 +11,7 @@ import httpx
 
 from clips.campaigns import jobs as campaign_jobs
 from clips.campaigns import monitor
-from clips.core import jobs, maintenance, reminders
+from clips.core import jobs, maintenance, reminders, status
 from clips.discovery import run as discovery
 from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
@@ -92,6 +92,7 @@ async def run(cfg: Config) -> None:
             **radar.make_handlers(conn, cfg, send, http, carousel_to_review),
             **reminders.make_handlers(send),
             **comments.make_handlers(conn, cfg, send, http),
+            **status.make_report_handlers(conn, cfg, send),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
@@ -102,6 +103,7 @@ async def run(cfg: Config) -> None:
         public_policy.schedule(conn)
         transcript_scan.schedule(conn)
         comments.schedule(conn)
+        status.schedule_report(conn)
         radar.schedule(conn, cfg)
         worker = asyncio.create_task(
             jobs.worker(
