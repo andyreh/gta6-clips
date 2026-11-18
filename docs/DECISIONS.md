@@ -179,7 +179,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ### Maximaler Output zum Start (18.11., mittags)
 - Andy: „Post-Limit pro Tag auf 30 Clips, Zeit zwischen den Clips 3 min … Quantität vor Qualität … in 2 Wochen erinnern … Zeiten für den englischen und deutschen Account einhalten.“
 - Umgesetzt: kein Anlauf mehr, 30 Posts je Konto und Tag (Instagram, YouTube), **TikTok 15** – mehr Videos lässt die Schnittstelle nicht zu (Zernio: 15 Videos + 15 Fotoposts je Konto in rollierenden 24 h bei Business-App-Konten; darüber hält Zernio Posts zurück, TikTok hat zusätzlich ein eigenes Limit). Instagram: 100 Posts/24 h. Zernio: 25 Posts/Stunde je Konto (3 min = 20/h). Abstand 3 min, Streuung 1 min. Ruhezeiten DE 1–7, EN 6–13 Uhr bleiben.
-- Passend zu „Quantität vor Qualität“: Redaktions-Schwelle 70 → 60 (eigene Kanäle), 60 → 50 (Kampagnen).
+- Passend zu „Quantität vor Qualität“ kurz Redaktions-Schwelle 70 → 60 / 60 → 50; am Nachmittag auf Andys Wunsch zurück auf **70 (eigene) / 60 (Kampagnen)**.
 - Geplante Posts sofort vorgezogen (13:13–13:20). Erinnerung per Telegram am 02.12.2026, 10 Uhr (Job `reminder.telegram`).
 - Quelle: docs.zernio.com/platforms/tiktok/posts („Daily posting caps“), docs.zernio.com/guides/rate-limits, docs.zernio.com/platforms/instagram.
 - Fix: Die Redaktion schrieb „Ad |“ selbst in die Beschreibung (Prompt-Anweisung) → entfernt; der Code streicht ein solches Präfix und kennzeichnet je Plattform.
@@ -187,7 +187,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ### Hochformat-Zuschnitt (18.11., nachmittags)
 - Andy (Screenshot vom Reel): „der Clip passt vom Zuschnitt gar nicht … achte drauf, dass im Hochformat alles Wichtige gut zu sehen ist.“
 - Ursachen: (1) Die Facecam-Erkennung lief einmal je Streamer und galt 30 min; der Luffy-Clip (Shop-Bildschirm mit Kamera-Einblendung) bekam so die Erkennung des Kamera-Clips davor („Kamera füllt das Bild“) → harter Mittelausschnitt auf leere Fläche. (2) Im geteilten Layout sparte der Gameplay-Teil nur den Chat aus, nicht die Kamera → Tomos Gesicht doppelt.
-- Neu: Erkennung je Szene (Stream + 5-Minuten-Fenster) auf dem Mittelbild des Clips. Kamera-Einblendung → oben Kamera, unten Gameplay links/rechts/ober-/unterhalb der Kamera und ohne Chat (größter passender Ausschnitt). Kamera füllt das Bild → Hochkant-Ausschnitt auf das Gesicht zentriert. Sonst ganzes Bild auf unscharfem Hintergrund; kein zufälliger Mittelausschnitt mehr.
+- Neu: Erkennung je Szene (Stream + 5-Minuten-Fenster) auf dem Mittelbild des Clips. Andy: „Streamer und Bildschirm gleichzeitig gut sehen“ → mit Kamera-Einblendung **immer** geteiltes Bild (Vorschlag der Redaktion zählt nicht): oben Kamera, unten Bildschirm formatfüllend aus dem Bereich links/rechts/ober-/unterhalb der Kamera, ohne Chat. Andy hat diese Fassung (Luffy-Clip und Tomo-Clip 5 neu) als **Standard** abgenommen; eine Variante mit verkleinertem Bildschirm und unscharfem Rand ist verworfen. Kamera füllt das Bild → Hochkant-Ausschnitt aufs Gesicht zentriert. Keine Kamera → ganzes Bild auf unscharfem Hintergrund; kein zufälliger Mittelausschnitt mehr.
 - Clip 5 (noch nicht gepostet) neu gerendert. Geposteten Clips 2 (Luffy) und 3 (Tomo) bleiben vorerst online; Löschen und neu posten nur mit Andys Zusage.
 
 ---

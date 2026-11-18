@@ -1,9 +1,11 @@
 """Layouts (split_facecam, gameplay_blurpad, gameplay_crop) und Facecam-/Chat-Erkennung per Sonnet.
 
-Andy (18.11.): „im Hochformat muss alles Wichtige gut zu sehen sein“. Deshalb:
-- Facecam als Einblendung → geteiltes Bild: oben die Kamera, unten Gameplay **ohne** Kamera und Chat.
+Andy (18.11.): „im Hochformat muss alles Wichtige gut zu sehen sein“ und „man soll Streamer und Bildschirm
+gleichzeitig gut sehen“. Deshalb:
+- Facecam als Einblendung → immer geteiltes Bild: oben die Kamera, unten der Bildschirm **ohne** Kamera-Ecke und
+  Chat, formatfüllend (von Andy am 18.11. als Standard abgenommen).
 - Kamera füllt das Bild (IRL, Talk) → Hochkant-Ausschnitt, auf das Gesicht zentriert.
-- Sonst → ganzes Bild auf unscharfem Hintergrund (nichts abgeschnitten). Kein zufälliger Mittelausschnitt mehr.
+- Keine Kamera → ganzes Bild auf unscharfem Hintergrund. Kein blinder Mittelausschnitt mehr.
 Die Erkennung läuft je Szene (Stream + 5-Minuten-Fenster); früher je Streamer, dann bekam ein Shop-Bildschirm die
 Erkennung des Kamera-Clips davor.
 """
@@ -85,10 +87,11 @@ def full_cam(regions: Regions | None) -> bool:
 
 
 def choose_layout(recommended: str | None, regions: Regions | None, seed: int = 0) -> str:
+    """`recommended` (Vorschlag der Redaktion) zählt nicht mehr: Sichtbarkeit von Streamer und Bildschirm geht vor."""
     if full_cam(regions):
         return "gameplay_crop"  # Ausschnitt aufs Gesicht zentriert
     has_face = bool(regions and regions.facecam.found and regions.facecam.w > 0.05 and regions.facecam.h > 0.05)
-    if has_face and recommended != "gameplay_blurpad":
+    if has_face:
         return "split_facecam"
     return "gameplay_blurpad"  # ganzes Bild: nichts Wichtiges fällt aus dem Hochformat
 

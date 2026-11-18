@@ -14,6 +14,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.error import TelegramError
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
 from clips.core import flags, jobs, tools
@@ -206,8 +207,11 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
             await query.answer()
             return
         text = handle_callback(conn, query.data or "")
-        await query.answer()
-        await query.edit_message_reply_markup(reply_markup=None)
+        try:
+            await query.answer()
+            await query.edit_message_reply_markup(reply_markup=None)
+        except TelegramError:
+            pass  # z. B. Knopf während eines Neustarts gedrückt: Aktion ist erledigt, nur die Quittung ist zu spät
         await query.message.reply_text(text)
 
     async def daily_report(context: ContextTypes.DEFAULT_TYPE) -> None:

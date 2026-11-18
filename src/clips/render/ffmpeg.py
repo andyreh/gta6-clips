@@ -58,6 +58,7 @@ def video_filter(spec: RenderSpec, src_w: int, src_h: int) -> str:
         fx, fy, fw, fh = _even(fx * src_w), _even(fy * src_h), _even(fw * src_w), _even(fh * src_h)
         sx, sy, sw, sh = split_game_rect(spec.regions, OUT_W / GAME_H)
         sx, sy, sw, sh = _even(sx * src_w), _even(sy * src_h), _even(sw * src_w), _even(sh * src_h)
+        # Andy (18.11.): diese Fassung ist Standard – Bildschirm-Teil formatfüllend, mittig im Bereich ohne Kamera/Chat
         cw, ch = min(sw, _even(sh * OUT_W / GAME_H)), min(sh, _even(sw * GAME_H / OUT_W))
         cx, cy = min(sx + (sw - cw) // 2, src_w - cw), min(sy + (sh - ch) // 2, src_h - ch)
         graph = (f"[0:v]fps=30,crop={fw}:{fh}:{min(fx, src_w - fw)}:{min(fy, src_h - fh)},scale={OUT_W}:{FACE_H},setsar=1[face];"

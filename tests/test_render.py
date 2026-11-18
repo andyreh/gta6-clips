@@ -43,8 +43,9 @@ def test_layout_choice_keeps_everything_visible():
     full = layout.Regions(facecam=layout.Box(found=True, x=0, y=0, w=0.9, h=0.9), chat=NO_BOX)
     assert layout.choose_layout("split_facecam", full) == "gameplay_crop"  # nur Kamera: Ausschnitt aufs Gesicht
     cam = layout.Regions(facecam=layout.Box(found=True, x=0.02, y=0.55, w=0.3, h=0.45), chat=NO_BOX)
+    # Streamer und Bildschirm gleichzeitig: mit Kamera-Einblendung immer geteilt, egal was die Redaktion vorschlägt
     assert layout.choose_layout("gameplay_crop", cam) == "split_facecam"
-    assert layout.choose_layout("gameplay_blurpad", cam) == "gameplay_blurpad"
+    assert layout.choose_layout("gameplay_blurpad", cam) == "split_facecam"
 
 
 def test_split_gameplay_leaves_out_facecam_and_chat():
