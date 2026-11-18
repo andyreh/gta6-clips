@@ -55,6 +55,7 @@ class EditorCfg(_Strict):
     prefilter_model: str = "claude-haiku-5-5"
     chief_model: str = "claude-sonnet-5-5"
     min_score: int = 70
+    campaign_min_score: int = 70
     max_chief_calls_per_day: int = 60
 
 

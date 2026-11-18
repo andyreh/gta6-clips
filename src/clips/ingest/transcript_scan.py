@@ -30,6 +30,8 @@ from clips.signals import asr
 CHUNK_S = 600  # 10 min 16-kHz-Mono-WAV ≈ 19 MB, unter Groqs 25-MB-Grenze
 LINE_S = 6.0
 MIN_SCORE = 60
+# Die Sekunde ist nur zeilengenau (6 s): Fenster mittig um den Moment, damit die Pointe nicht abgeschnitten wird
+WINDOW = (-25, 25)
 
 
 class Moment(_M):
@@ -108,7 +110,7 @@ def scan(conn: sqlite3.Connection, cfg: Config, llm: LLM, stream_id: int, http: 
         if len(created) >= max_candidates:
             break
         if cid := add_candidate(conn, cfg, stream_id, start, peak, m.score / 50,
-                                {"transkript_scan": m.score, "grund": m.grund}):
+                                {"transkript_scan": m.score, "grund": m.grund}, WINDOW):
             created.append(cid)
     audit(conn, "ingest", "inbox.transcript_scan", str(stream_id), "scanned",
           details={"momente": len(found), "kandidaten": len(created)})

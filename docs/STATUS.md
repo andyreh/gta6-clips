@@ -1,6 +1,6 @@
 # Status
 
-Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
+Stand: Mi, 18.11.2026, nachts · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
 - Block 1: Prüfliste, D1–D7, M0 Fundament (Notbremse abgenommen), M1 Rechte-Register.
@@ -16,10 +16,13 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 - Andy: Kampagne 14 (Expedia × IShowSpeed) beigetreten; Groq und Kick eingerichtet.
 - Kampagnen-Regeln werden automatisch ausgelesen (Telegram: Beigetreten → Aktivieren); Kampagne 14 als Entwurf bereit, Footage-Ordner `data/inbox/kampagne-14`.
 - D2 erweitert: Mitschnitt auch bei schriftlicher Zusage; Zusage per Screenshot in Telegram; Outreach-Karten mit fertiger Nachricht (kein automatischer Versand).
-- 132 Tests grün.
+- 138 Tests grün.
 
 - Zernio live geprüft (18.11.): TikTok EN und Instagram EN verbunden und übernommen; TikTok-Probelauf „Account can publish now“ (öffentlich möglich, kein Business-Nachweis nötig). Instagram per Instagram-Login → Partnerschafts-Label aus.
 - Logo und Banner unter `assets/branding/` (Banner zusätzlich 2560×1440 für YouTube).
+- 18.11. nachts: Twitch verbunden (dave_thompson96). Kampagne-14-Footage (IShowSpeed, 2:53 h) läuft durch die Pipeline; neuer Transkript-Scan liefert die Kandidaten, Schwelle für Kampagnen testweise 60.
+- 30 weitere Outreach-Entwürfe im Projektpostfach (große deutsche Kanäle), DM-Vorlagen (`docs/OUTREACH_VORLAGEN.md`), Vorschlag zum Lockern der Regeln (`docs/VORSCHLAG_REGELN.md`).
+- Bild-Karussell „Noch 1 Tag“ DE und EN in Telegram zur Freigabe.
 
 ## Nicht geprüft
 - Echter Post über Zernio (bisher nur Upload + Probelauf).
@@ -35,11 +38,12 @@ Stand: Di, 17.11.2026 · Release: Do, 19.11.2026, 00:00 Uhr
 ## Blocker / Wartet auf Andy
 - **Zernio: DE-Konten (TikTok, Instagram) und beide YouTube-Kanäle nachverbinden** (je 6 $/Monat) – ohne DE-Konten keine Clips deutscher Streamer.
 - Instagram EN: Anzeigename „GTA VI Clips“ → „Leonida Clips“ (Markenrecht); nach Facebook-Freischaltung über Facebook Login neu verbinden.
-- Kampagne 14: Material in `data/inbox/kampagne-14` legen (aktiv ist sie).
+- Kampagne 14: Testclips in Telegram ansehen und freigeben oder ablehnen.
+- Karussells DE/EN in Telegram freigeben oder Änderungen im Chat nennen.
+- 30 neue Mail-Entwürfe prüfen und senden; Regel-Vorschlag besprechen.
 - Outreach-Karten abarbeiten, Zusagen als Screenshot schicken.
 - Autostart einrichten (`./clips service install`) – Freigabe offen.
-- Zernio, sechs Konten, Content Rewards (Social-Konten verifizieren), Twitch-Account verbinden.
-- Outreach an deutsche Streamer mit Bitte um Editor-Rolle.
+- Content Rewards: Social-Konten verifizieren.
 
 ## Meilensteine
 | Meilenstein | Status |

@@ -107,6 +107,27 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Umfang: **einmalig** das Video `youtube.com/live/Kyv61l2vF6M` (IShowSpeed, Stream 6.11.2026, 2:53:11) **komplett**, max. 1080p, als Material für Kampagne 14 (Expedia × IShowSpeed). Andy (18.11.): Das verlinkte Video ist genau der erlaubte Teil; die Briefing-Angabe „ab 2:56:29“ bezieht sich auf den Gesamtstream und ist hier nicht maßgeblich.
 - Andy wurde vorher auf das Risiko hingewiesen (YouTube-Nutzungsbedingungen, § 95a UrhG). Die Pipeline lädt weiterhin nie selbst von YouTube (`ingest.allow_youtube_download: false`, R5 unverändert); der Download erfolgt von Hand außerhalb der Pipeline.
 
+### Footage-Kandidaten und Redaktion (18.11., nachts)
+- Kampagne 14: Die Lautheit allein lieferte aus 2:53 h nur 5 Spitzen (Schwelle 1,5); mit Schwelle 1,0 (nur Footage) 30 Kandidaten – alle abgelehnt (Gerede statt Highlights; IShowSpeed ist durchgehend laut).
+- Neu: **Transkript-Scan** für Footage (`inbox.transcript_scan`, `./clips ingest scan <id>`). Video in 10-Minuten-Stücken über Groq transkribieren, Haiku markiert bis 5 Momente je Stück (Score ≥ 60), Fenster ±25 s um den Moment. Kosten für 2:53 h: 0,11 € (Groq) + < 0,01 € (Haiku). Läuft automatisch für neue Dateien im Footage-Ordner.
+- YouTube „Meistgesehen“-Kurve und Live-Chat-Mitschnitt geprüft: für Kyv61l2vF6M nicht vorhanden.
+- Redaktion: Vorfilter bekommt das Kampagnen-Briefing; Sponsor (Expedia) muss nicht im Clip vorkommen; Mitspieler/Gäste allein sind kein Drittpersonen-Risiko; zu lange Begründung wird gekürzt statt verworfen; Hashtags ohne #gta6-Zwang bei Nicht-GTA-Inhalt.
+- **Schwelle für Kampagnen-Footage testweise 60 statt 70** (`editor.campaign_min_score`), weil im Review-Modus Andy jeden Clip selbst freigibt. Zurückdrehen in `config/config.yaml`, falls die Clips zu schwach sind.
+- Tagesgrenze Chefredakteur 60 → 100 Aufrufe: Mit Footage-Nachläufen waren die 60 am 18.11. um 1:30 Uhr verbraucht (1,06 €). Bremse bleibt das 3-€-Budget (D6).
+
+### Twitch verbunden (18.11.)
+- `./clips twitch connect`: Konto **dave_thompson96** (Scopes clips:edit, editor:manage:clips, channel:manage:clips). Streamer tragen dieses Konto als Editor ein.
+
+### Outreach-Runde 2 (18.11.)
+- 30 weitere Gmail-Entwürfe im Projektpostfach (leonidas.clips96), nur große und GTA-nahe deutsche Kanäle, Adressen aus Twitch-Infoseiten bzw. Impressum (PietSmiet, Bonjwa). Liste: `data/outreach/kontakte-2026-11-18.csv`.
+- Text ohne Social-Handles (Profile noch leer), Absender „Andy, Leonida Clips“, Angebot von Beispiel-Clips. Agenturadressen → „Team von …“, private Adressen → Du-Form.
+- Panne beim ersten Entwurf: Das Schreibfenster öffnete sich nicht, der Text ging als Tastenkürzel an Gmail und öffnete zehnmal die Hilfeseite „Abo kündigen“ (nur Seiten geöffnet, nichts abgeschickt; Papierkorb/Spam/Posteingang geprüft, unverändert). Seitdem: Schreibfenster per Klick, vor jedem Tippen Fokus per Skript prüfen.
+
+### Bild-Karussell (18.11.)
+- Kanalvorstellung „Noch 1 Tag“ als nahtloses Panorama (5 × 1080×1350), flache Vektorgrafik mit Filmkorn statt generiertem Bild, gerendert mit Headless-Chrome (`./clips carousel make`). DE und EN, Caption mit Hashtags und Fan-Hinweis.
+- Freigabe per Telegram-Knopf (`approve:carousel:<id>`), Änderungen im Chat. Posten erst nach Andys Live-Freigabe.
+- Zernio-Doku (llms.txt, docs.zernio.com/posts/create-post, Stand Sept. 2026): Bilder als mehrere `mediaItems` mit `type: "image"` (JPEG/PNG). Instagram-Karussell bis 20 Bilder; TikTok-Fotokarussell bis 35 Bilder (`mediaType: "photo"`, `privacy_level` aus creator_info, `content_preview_confirmed`, `express_consent_given`, optional `auto_add_music`, `photoCoverIndex`), Foto-Posts dürfen öffentlich sein, Titel max. 90 Zeichen; YouTube nur mit Video. Offen: Instagram-Seitenverhältnis/Größe und Bild-Presign – beim ersten echten Post mit `dryRun` prüfen.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

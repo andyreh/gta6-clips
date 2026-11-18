@@ -49,7 +49,7 @@ AUFGABE
    - zoom_punkte: 0–3 Zeitpunkte (Sekunden), an denen ein kurzer Zoom die Pointe betont.
 5. Wähle zielplattformen aus den erlaubten. Wähle sprachvarianten: Originalsprache immer;
    Übersetzung nur, wenn erlaubt und ein passendes Zielkonto existiert.
-6. entscheidung: "post" nur, wenn score_total >= 70 UND cutscene_risk < 0.3 UND story_spoiler_risk < 0.3
+6. entscheidung: "post" nur, wenn score_total >= schwelle (Feld schwelle) UND cutscene_risk < 0.3 UND story_spoiler_risk < 0.3
    UND kein anderer Risikowert >= 0.5. Sonst "reject".
    begruendung: höchstens zwei kurze Sätze (unter 400 Zeichen).
 

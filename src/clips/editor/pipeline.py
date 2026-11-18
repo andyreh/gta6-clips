@@ -66,6 +66,12 @@ def chief_calls_today(conn: sqlite3.Connection, cfg: Config) -> int:
     return conn.execute("SELECT COUNT(*) FROM costs WHERE purpose = 'chief' AND at >= ? AND at < ?", lo).fetchone()[0]
 
 
+def min_score(cfg: Config, allowed: dict[tuple[str, str], Decision]) -> int:
+    """Kampagnen-Footage hat eine eigene Schwelle (bezahlt pro View, Andy prüft im Review-Modus)."""
+    any_dec = next(iter(allowed.values()))
+    return cfg.editor.campaign_min_score if any_dec.rules and any_dec.rules.campaign_id else cfg.editor.min_score
+
+
 def validate_decision(cfg: Config, d: ChiefDecision, window_s: float, allowed: dict[tuple[str, str], Decision],
                       original_lang: str) -> tuple[bool, str, dict]:
     """Prüft die Schwellen selbst – dem Modell wird nicht blind vertraut. Gibt (ok, Grund, Korrekturen) zurück."""
@@ -73,8 +79,8 @@ def validate_decision(cfg: Config, d: ChiefDecision, window_s: float, allowed: d
     score = d.rubrik.total()
     if d.entscheidung != "post":
         return False, f"Redaktion: {d.begruendung}", {}
-    if score < cfg.editor.min_score:
-        return False, f"Score {score} < {cfg.editor.min_score}", {}
+    if score < (threshold := min_score(cfg, allowed)):
+        return False, f"Score {score} < {threshold}", {}
     r = d.risiken
     if r.cutscene_risk >= g.cutscene_max or r.story_spoiler_risk >= g.spoiler_max:
         return False, "Cutscene/Spoiler-Risiko", {}
@@ -165,6 +171,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
             },
             "zielkonten": [{"plattform": t, "sprache": l} for (t, l) in sorted(allowed)],
             "kampagne": brief,
+            "schwelle": min_score(cfg, allowed),
         }
         content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
         for label, b64 in cmedia.frames(cfg, video):

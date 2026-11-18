@@ -63,12 +63,12 @@ def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidate
 
 
 def add_candidate(conn: sqlite3.Connection, cfg: Config, stream_id: int, stream_start: int, peak_t: int, score: float,
-                  parts: dict) -> int | None:
+                  parts: dict, window: tuple[int, int] | None = None) -> int | None:
     """Kandidat um peak_t anlegen und an die Redaktion geben; None, wenn schon einer in der Nähe liegt."""
     if conn.execute("SELECT 1 FROM candidates WHERE stream_id = ? AND abs(peak_t - ?) < ?",
                     (stream_id, peak_t, cfg.signals.min_peak_gap_s)).fetchone():
         return None
-    before, after = cfg.signals.window
+    before, after = window or cfg.signals.window
     s0 = max(peak_t + before, stream_start)
     cid = conn.execute(
         "INSERT INTO candidates (stream_id, t_start, t_end, wall_start, signals_json, fused_score, status, peak_t, "
