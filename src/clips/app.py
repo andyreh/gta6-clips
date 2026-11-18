@@ -18,9 +18,11 @@ from clips.editor import jobs as editor_jobs
 from clips.gate import jobs as gate_jobs
 from clips.publish import jobs as publish_jobs
 from clips.carousel import publish as carousel_publish
+from clips.carousel import review as carousel_review
 from clips.ingest import inbox, transcript_scan
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
+from clips.radar import run as radar
 from clips.rights import public_policy
 from clips.render import jobs as render_jobs
 from clips.signals import jobs as signal_jobs
@@ -54,6 +56,9 @@ async def run(cfg: Config) -> None:
         async def send(text: str, buttons: list[tuple[str, str]]) -> None:
             await notify(tg, chat_id, text, buttons)
 
+        async def carousel_to_review(carousel_id: int) -> None:
+            await carousel_review.send(conn, token, chat_id, carousel_id)
+
         async def html_msg(text: str, buttons: list[tuple[str, str]]) -> None:
             await notify_html(tg, chat_id, text, buttons)
 
@@ -83,6 +88,7 @@ async def run(cfg: Config) -> None:
             **transcript_scan.make_handlers(conn, cfg, send, http),
             **carousel_publish.make_handlers(conn, cfg, send, http),
             **public_policy.make_handlers(conn, cfg, send, http),
+            **radar.make_handlers(conn, cfg, send, http, carousel_to_review),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
@@ -91,6 +97,7 @@ async def run(cfg: Config) -> None:
         maintenance.schedule(conn, cfg)
         inbox.schedule(conn)
         public_policy.schedule(conn)
+        radar.schedule(conn, cfg)
         worker = asyncio.create_task(
             jobs.worker(
                 conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,

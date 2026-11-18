@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 
 import httpx
 
@@ -74,6 +74,13 @@ class TwitchClient:
                 break
         return out
 
+
+    def clips(self, game_id: str, started_at: datetime, first: int = 100) -> list[dict]:
+        """Get Clips einer Kategorie ab `started_at`, nach Aufrufen absteigend (title, view_count, broadcaster_name,
+        language, url, created_at)."""
+        params = [("game_id", game_id), ("started_at", started_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")),
+                  ("first", str(min(first, 100)))]
+        return self.get("/clips", params).get("data") or []
 
     def users(self, user_ids: list[str]) -> list[dict]:
         """Get Users (bis 100 je Aufruf): login, display_name, description (Kanal-Beschreibung)."""

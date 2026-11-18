@@ -30,6 +30,8 @@ discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft 
 # live: false = Testbetrieb (YouTube privat, TikTok nur Entwurf, Instagram übersprungen).
 # Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md). Freigegeben am 18.11.2026 (Andy im Chat).
 publish: { live: true, quiet_hours: { de: [1, 7], en: [6, 13] }, submission_reminder_min: 10 }
+# Themenradar (Andy, 18.11.): täglich meistgesehene GTA-Clips auf Twitch → Themen + Trend-Karussell zur Freigabe
+radar: { report_hour: 16, top_n: 40, min_views: 200 }
 telegram: { daily_report_hour: 21 }
 # Lokal: ffmpeg-full (mit libass). Fehlt der Pfad, wird ffmpeg aus PATH genommen (z. B. im Container).
 tools: { ffmpeg: /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg, ffprobe: /opt/homebrew/opt/ffmpeg-full/bin/ffprobe,

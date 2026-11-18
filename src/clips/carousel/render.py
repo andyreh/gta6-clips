@@ -44,6 +44,7 @@ class Texts:
     cta_pill: str
     disclaimer: str
     caption: str
+    icons: tuple[str, str] = ("▶", "✓")  # Symbole der beiden Listen-Folien
 
 
 TEXTS = {
@@ -283,11 +284,11 @@ def page_html(t: Texts, scene: str, logo_b64: str) -> str:
 </div>
 <div class="s" style="{slide(2)};padding-top:150px">
   <div class="anton h2 shadow">{e(t.expect_head)}</div>
-  <div style="margin-top:40px">{rows(t.expect, "▶")}</div>
+  <div style="margin-top:40px">{rows(t.expect, t.icons[0])}</div>
 </div>
 <div class="s" style="{slide(3)};padding-top:150px">
   <div class="anton h2 shadow">{e(t.fair_head)}</div>
-  <div style="margin-top:40px">{rows(t.fair, "✓").replace('class="ic"', 'class="ic ok"')}</div>
+  <div style="margin-top:40px">{rows(t.fair, t.icons[1]).replace('class="ic"', 'class="ic ok"')}</div>
 </div>
 <div class="s" style="{slide(4)}">
   <div class="anton ctahead shadow">{e(t.cta_head)}</div>
@@ -302,15 +303,17 @@ def page_html(t: Texts, scene: str, logo_b64: str) -> str:
 # ---------------------------------------------------------------- Ausgabe
 
 
-def render(cfg: Config, lang: str, out_dir: Path) -> list[Path]:
-    """Rendert das Panorama und schneidet es in SLIDES JPGs. Gibt die Bildpfade zurück."""
+def render(cfg: Config, lang: str, out_dir: Path, texts: Texts | None = None, seed: int = 19) -> list[Path]:
+    """Rendert das Panorama und schneidet es in SLIDES JPGs. Gibt die Bildpfade zurück.
+
+    Ohne `texts` das Launch-Karussell; der Themenradar gibt eigene Texte und eine andere Szene (`seed`) mit."""
     if not CHROME.exists():
         raise RuntimeError("Google Chrome fehlt (für das Rendern nötig)")
-    t = TEXTS[lang]
+    t = texts or TEXTS[lang]
     out_dir.mkdir(parents=True, exist_ok=True)
     logo = LOGO.read_bytes()
     page = out_dir / "panorama.html"
-    page.write_text(page_html(t, scene_svg(), base64.b64encode(logo).decode()), encoding="utf-8")
+    page.write_text(page_html(t, scene_svg(seed), base64.b64encode(logo).decode()), encoding="utf-8")
     pano = out_dir / "panorama.png"
     profile = Path(tempfile.mkdtemp(prefix="carousel-chrome-"))
     try:

@@ -161,9 +161,16 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - 18.11.: 7 Mails gesendet (Hector, jussef, Chriddel, Kalle, xbabyrhi, donxcarlitoo, xNikGo); kalle@1fluss.de unzustellbar → an info@1fluss.com aus derselben Twitch-Info. 9 Kanäle ohne Adresse.
 
 ### Reddit (18.11.)
-- Zugriff in dieser Sitzung nicht möglich: AnythingMCP-Connector nicht verbunden, reddit.com in beiden Browsern gesperrt, öffentliche JSON-Schnittstelle antwortet 403.
-- Rechtlich: Beiträge gehören den Nutzern (Reddit bekommt nur selbst eine Lizenz); Clips/Bilder anderer nur mit Zusage des Urhebers – wie bei Streamern. Reddit-Daten-API: kommerzielle Nutzung braucht Reddits Zustimmung. Nicht gebaut: automatisches Repost und Massen-DMs.
-- Sinnvoll: Reddit als Themenradar für eigene Karussells/Infografiken (Fakten sind frei) und einzelne Anfragen an Urheber besonders guter Clips (Zusage per Screenshot wie bei Streamern).
+- AnythingMCP-Connector (Andys Workspace, angemeldet als u/leonida_clips) ist verbunden, enthält aber nur **Reddit Ads API v3** (Werbekonten, Kampagnen, Berichte). Im AnythingMCP-Katalog gibt es keinen Connector, der Subreddits/Beiträge liest. Testphase endet 25.11.
+- Reddit-Daten-API: seit Nov. 2025 keine Selbstbedienung mehr, Zugang nur auf Antrag (Responsible Builder Policy), kommerzielle Nutzung nur mit Vertrag (laut Reddit-Ankündigung in r/redditdev und Sekundärquellen; Reddits eigene Policy-Seite nicht direkt gelesen). Anonyme Abrufe (`.json`) beantwortet Reddit mit 403; reddit.com ist in beiden Browsern gesperrt. Umgehen (fremde Kennung, Scraping) machen wir nicht.
+- Rechtlich: Beiträge gehören den Nutzern; Clips/Bilder anderer nur mit Zusage des Urhebers. Nicht gebaut: automatisches Repost und Massen-DMs.
+- Folge: Reddit bleibt außen vor, bis Andy Zugang beantragt und bekommt; dann als zweite Quelle für den Themenradar.
+
+### Themenradar (18.11.)
+- Andy: „baue den Themenradar ein“. Quelle: Twitch Helix „Get Clips“ (`game_id`, `started_at` = jetzt − 24 h, nach Aufrufen sortiert; offizielle API, vorhandene Zugangsdaten). Vor dem Release zusätzlich GTA V. Nur DE/EN, ab 200 Aufrufen, Titel mit Spoiler-/Story-/Leak-Wörtern fliegen raus.
+- Täglich 16 Uhr (`radar.report_hour`): Haiku fasst bis zu 3 Themen zusammen und schreibt ein Trend-Karussell „Die meistgesehenen GTA-Momente heute“ (Platz 1–8 als „Streamer: Moment“) je Sprache mit verbundenem Konto; Längen werden im Code begrenzt. Telegram: Themen, „oben dabei, aber noch nicht angefragt“ (ohne Register, ohne Kontaktlisten), Karussell mit Freigabe-Knopf; Posten wie beim Launch-Karussell (gleiche Sprache, Ruhezeiten, TikTok-Musik).
+- Rechte: nur Text (Name, sinngemäßer Moment, Aufrufe) auf eigener Grafik, kein Footage → kein Eintrag im Rechte-Register nötig. Prompt verbietet erfundene Spielinhalte und Beleidigungen aus Titeln.
+- Sofort ausführen: `./clips carousel radar`. Erster Lauf 18.11.: 22 Clips, Karussell #3 (EN) zur Freigabe.
 
 ---
 

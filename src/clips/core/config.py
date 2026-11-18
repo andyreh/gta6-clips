@@ -123,6 +123,12 @@ class DiscoveryCfg(_Strict):
     outreach: OutreachCfg = Field(default_factory=OutreachCfg)
 
 
+class RadarCfg(_Strict):
+    report_hour: int = 16   # Berliner Zeit; vor dem EN-Abend
+    top_n: int = 40         # so viele Clips gehen in die Auswertung
+    min_views: int = 200
+
+
 class PublishCfg(_Strict):
     live: bool = False
     quiet_hours: dict[str, tuple[int, int]] = Field(default_factory=lambda: {"de": (1, 7), "en": (6, 13)})
@@ -162,6 +168,7 @@ class Config(_Strict):
     transcription: TranscriptionCfg = Field(default_factory=TranscriptionCfg)
     discovery: DiscoveryCfg = Field(default_factory=DiscoveryCfg)
     publish: PublishCfg = Field(default_factory=PublishCfg)
+    radar: RadarCfg = Field(default_factory=RadarCfg)
     telegram: TelegramCfg = Field(default_factory=TelegramCfg)
     tools: ToolsCfg = Field(default_factory=ToolsCfg)
     jobs: JobsCfg = Field(default_factory=JobsCfg)

@@ -405,6 +405,42 @@ def carousel_make(
             typer.echo("  per Telegram zur Freigabe geschickt.")
 
 
+@carousel_app.command("radar")
+def carousel_radar(send: bool = typer.Option(True, help="Ergebnis per Telegram schicken (sonst nur ausgeben)")) -> None:
+    """Themenradar sofort ausführen: meistgesehene GTA-Clips → Themen + Trend-Karussell zur Freigabe."""
+    import asyncio
+
+    import httpx
+    from telegram import Bot
+
+    from clips.carousel import review
+    from clips.core.config import secret
+    from clips.discovery.twitch import TwitchClient
+    from clips.editor.llm import LLM
+    from clips.radar import run as radar
+
+    cfg, conn = _ctx()
+    token, chat = secret("TELEGRAM_BOT_TOKEN"), secret("TELEGRAM_CHAT_ID")
+
+    async def notify(text: str, buttons: list[tuple[str, str]]) -> None:
+        typer.echo(text)
+        if send:
+            async with Bot(token) as bot:
+                await bot.send_message(chat_id=int(chat), text=text)
+
+    async def to_review(cid: int) -> None:
+        typer.echo(f"Karussell #{cid} gerendert.")
+        if send:
+            await review.send(conn, token, int(chat), cid)
+
+    with httpx.Client(timeout=30) as http:
+        twitch = TwitchClient(secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET"), http)
+        try:
+            asyncio.run(radar.run(conn, cfg, twitch, LLM(conn, cfg), notify, to_review))
+        except Exception as exc:
+            _fail(exc)
+
+
 @carousel_app.command("post")
 def carousel_post(
     carousel_id: int = typer.Argument(...),

@@ -17,9 +17,10 @@ from clips.core.telegram import keyboard
 ACTOR = "andy"
 
 
-def create(conn: sqlite3.Connection, cfg: Config, slug: str, lang: str) -> int:
+def create(conn: sqlite3.Connection, cfg: Config, slug: str, lang: str, texts: render.Texts | None = None,
+           seed: int = 19) -> int:
     out = cfg.data_path / "carousels" / f"{slug}-{lang}"
-    render.render(cfg, lang, out)
+    render.render(cfg, lang, out, texts, seed)
     return conn.execute(
         "INSERT INTO carousels (slug, lang, dir, caption, created_at) VALUES (?,?,?,?,?)",
         (slug, lang, str(out), (out / "caption.txt").read_text(encoding="utf-8"), iso(utcnow())),
