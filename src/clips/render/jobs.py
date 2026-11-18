@@ -7,6 +7,7 @@ import json
 import random
 import sqlite3
 from datetime import UTC, datetime
+from pathlib import Path
 
 from clips.core import jobs
 from clips.core.audit import audit
@@ -74,8 +75,11 @@ def render_candidate(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM |
         ass.write_text(captions.build_ass(
             duration=duration, hook=chief["hook_text"], credit=credit, style=style, words=words,
             context_line=chief.get("kontextzeile"), ad_label=ad, hook_position=hook_pos), encoding="utf-8")
+        wm = conn.execute("SELECT watermark_path FROM campaigns WHERE id = ?", (rules.campaign_id,)).fetchone() \
+            if rules.campaign_id else None
         rf.render(cfg, rf.RenderSpec(src=video, start=fix["start"], end=fix["ende"], layout=chosen_layout, ass_path=ass,
-                                     out=out, regions=regions, zoom_points=tuple(z for z in chief.get("zoom_punkte", [])
+                                     out=out, regions=regions, watermark=Path(wm[0]) if wm and wm[0] else None,
+                                     zoom_points=tuple(z for z in chief.get("zoom_punkte", [])
                                                                                   if 0 < z - fix["start"] < duration)))
         check = rf.verify(cfg, out)
         clip_id = conn.execute(

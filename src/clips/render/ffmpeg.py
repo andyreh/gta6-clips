@@ -17,6 +17,7 @@ from clips.core.config import Config
 from clips.render.layout import Regions, facecam_rect, gameplay_rect, split_game_rect
 
 OUT_W, OUT_H = 1080, 1920
+WATERMARK_W, WATERMARK_Y = 460, 1480
 FACE_H = 730  # oberes Panel ≈ 38 %
 GAME_H = OUT_H - FACE_H
 
@@ -31,6 +32,7 @@ class RenderSpec:
     out: Path
     regions: Regions | None = None
     zoom_points: tuple[float, ...] = ()
+    watermark: Path | None = None  # Pflicht-Wasserzeichen einer Kampagne (PNG mit Transparenz)
 
 
 def _even(v: float) -> int:
@@ -113,7 +115,14 @@ def render(cfg: Config, spec: RenderSpec) -> Path:
     else:
         args += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
         audio_graph = ";[1:a]anull[aout]"
-    graph = video_filter(spec, int(v["width"]), int(v["height"])) + audio_graph
+    graph = video_filter(spec, int(v["width"]), int(v["height"]))
+    if spec.watermark and Path(spec.watermark).exists():
+        idx = 1 if has_audio else 2
+        args += ["-loop", "1", "-t", f"{dur:.3f}", "-i", str(spec.watermark)]
+        # unten mittig über der App-Leiste, unter den Untertiteln; gut lesbar auf dem Handy
+        graph = graph.replace("format=yuv420p[vout]", "format=yuv420p[vpre]") + (
+            f";[{idx}:v]scale={WATERMARK_W}:-1[wm];[vpre][wm]overlay=(W-w)/2:{WATERMARK_Y},format=yuv420p[vout]")
+    graph += audio_graph
     if _has_videotoolbox(ff):
         venc = ["-c:v", "h264_videotoolbox", "-profile:v", "high", "-b:v", "8M", "-maxrate", "10M",
                 "-bufsize", "16M", "-allow_sw", "1"]

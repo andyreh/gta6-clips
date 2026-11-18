@@ -225,6 +225,9 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - **Nicht gebaut:** Liken/Kommentieren fremder Videos zur Reichweitensteigerung – automatisierte Interaktion verstößt gegen die Regeln von TikTok/Instagram/YouTube und gegen die Kampagnenregeln („manipulated engagement … one strike and you're out“).
 - Duldung ohne Zusage: keine belastbaren Quellen (Foren/Blogs widersprüchlich, Clip-Funktion ≠ Repost-Erlaubnis). Weiter nur Kampagnen, Zusagen und öffentlich erklärte Erlaubnis (public_statement, Andy bestätigt).
 
+### Kampagne 205 JShock (18.11., abends)
+- Reach-Kampagne, Pool 3.000 $: JShock = **twitch:jshock9nine** (die automatisch angelegte Erlaubnis zeigte auf den falschen Kanal „jshock“ → korrigiert). Nur aktuelle Streams (ab 18.11.), TikTok/Reels/Shorts, EN, #JShock, keine Logos außer dem **Pflicht-Wasserzeichen „jshock9nine“** (`assets/campaigns/jshock9nine-watermark.png`, `campaigns.watermark_path`; der Renderer legt es unten mittig über App-Leiste/unter Untertiteln ein), keine Negativdarstellung, keine KI, keine japanischen Texte. Einreichen binnen 30 min. Fokus bleibt GTA-6-Gameplay.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

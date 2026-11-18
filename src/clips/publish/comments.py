@@ -58,7 +58,9 @@ def open_comments(conn: sqlite3.Connection, zc: ZernioClient) -> list[tuple[dict
                 name = (who.get("username") or who.get("name") or "").lstrip("@").lower()
                 if who.get("isOwner") or name in own_handles or not c.get("canReply", True):
                     continue
-                if any((r.get("from") or {}).get("isOwner") for r in c.get("replies") or []):
+                if any((r.get("from") or {}).get("isOwner")
+                       or ((r.get("from") or {}).get("username") or (r.get("from") or {}).get("name") or "")
+                       .lstrip("@").lower() in own_handles for r in c.get("replies") or []):
                     continue  # schon von uns beantwortet (z. B. von Hand)
                 if conn.execute("SELECT 1 FROM comment_replies WHERE comment_id = ?", (c["id"],)).fetchone():
                     continue
