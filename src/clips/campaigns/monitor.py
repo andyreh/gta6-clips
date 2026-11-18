@@ -26,9 +26,7 @@ log = logging.getLogger(__name__)
 
 JOB_KIND = "campaigns.poll"
 INTERVAL = timedelta(minutes=30)
-KEYWORDS = re.compile(r"\b(gta\s*(?:6|vi)|grand\s+theft\s+auto|gta)\b", re.I)
-# Regel-Vorschlag Punkt 2 (Andy, 18.11.): auch Gaming-/Streamer-Kampagnen ohne GTA melden; Andy entscheidet per Knopf
-GAMING = re.compile(r"\b(gaming|gamer|games?|video\s*games?|twitch|kick\.com|streamer|livestream|esports?|rockstar)\b", re.I)
+KEYWORDS = re.compile(r"\b(gta\s*(?:6|vi)|grand\s+theft\s+auto|gta)\b", re.I)  # nur GTA (Andy, 18.11.: Fokus allein auf GTA 6)
 
 Notify = Callable[[str, list[tuple[str, str]]], Awaitable[None]]
 SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch, vyro.SOURCE: vyro.fetch}
@@ -56,8 +54,6 @@ def match_reason(listing: Listing, names: dict[str, str]) -> str | None:
     reasons = []
     if m := KEYWORDS.search(text):
         reasons.append(f"Stichwort „{m.group(0)}“")
-    elif m := GAMING.search(text):
-        reasons.append(f"Gaming ohne GTA („{m.group(0)}“)")
     words = {_key(w) for w in re.findall(r"[\w'\-]+", text)}
     words |= {_key(a + b) for a, b in zip(text.split(), text.split()[1:])}  # „Kai Cenat“ → kaicenat
     words.add(_key(listing.external_id))

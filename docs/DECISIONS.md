@@ -206,6 +206,11 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Umgesetzt: Erlaubnis #5 (campaign, Mitschnitt, Ziele tiktok/youtube, EN), Aufnahmefenster 19.11. 08:00 UTC bis 20.11. 12:00 UTC, Pflicht-Hashtag, Credit, Beschreibungszeile, Briefing für die Redaktion. Neu: Posts warten bis `campaigns.starts_at` (19.11., 17:00 UTC).
 - Doms Stream am 18.11. zählt nicht → Mitschnitt gestoppt (Rechte-Gate, Aufnahmefenster).
 
+### Nur noch GTA-6-Gameplay (18.11., nachmittags)
+- Andy: „wir fokussieren uns wirklich nur auf GTA 6 Gameplay … die Kampagne ohne GTA erstmal ignorieren, bei IShowSpeed nichts weiter posten.“
+- Kampagnen 14 (IShowSpeed) und 128 (TJR) auf `joined` (nicht aktiv → Rechte-Gate sperrt Ingest/Render/Post; per Telegram „Aktivieren“ wieder einschaltbar). Keine Meldungen mehr für Gaming-Kampagnen ohne GTA. Vorfilter und Chefredakteur verlangen auch bei Kampagnen GTA-6-Spielszenen (Just Chatting, IRL, andere Spiele → raus). Outreach/Radar ohne GTA V.
+- Kampagne 129 Clix (Pool 5.000 $, min. 400.000 Aufrufe je Video, #Clix, Name „Clix“ in Caption, keine Logos/KI/Negativdarstellung, Material ab 18.11.) aktiv, Mitschnitt läuft; Kampagne 124 (Tomo) und 127 (Dom, ab 19.11.) bleiben.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

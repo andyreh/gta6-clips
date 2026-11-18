@@ -61,7 +61,7 @@ def test_collect_filters_spoilers_languages_and_duplicates(cfg):
     assert titles.count("police chase into the ocean") == 1
     early = FakeTwitch()
     radar.collect(cfg, early, datetime(2026, 11, 18, 12, 0, tzinfo=UTC))
-    assert "Grand Theft Auto V" in early.games
+    assert early.games == ["Grand Theft Auto VI"]  # seit 18.11. nur GTA 6 (keine Zusatzspiele mehr)
 
 
 def test_live_stats(cfg):

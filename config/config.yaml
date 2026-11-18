@@ -32,7 +32,7 @@ discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft 
              interval_s: 120, gta_only: true, max_outreach_pages: 10,
              outreach: { languages: [de], min_viewers: 300, max_viewers: 5000, report_hour: 10,
                          signature: "Andy", impressum_url: "",
-                         extra_twitch_games: ["Grand Theft Auto V"], extra_kick_categories: ["Grand Theft Auto V"] } }
+                         extra_twitch_games: [], extra_kick_categories: [] } }
 # live: false = Testbetrieb (YouTube privat, TikTok nur Entwurf, Instagram übersprungen).
 # Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md). Freigegeben am 18.11.2026 (Andy im Chat).
 publish: { live: true, quiet_hours: { de: [1, 7], en: [6, 13] }, submission_reminder_min: 10 }

@@ -10,7 +10,7 @@ AUFGABE
 Entscheide, ob hier wahrscheinlich ein Moment steckt, den ein Fremder als Kurzvideo weiterschicken würde:
 echte Reaktion (Schreien, Lachflash, Rage), überraschende Wendung, Fail, Sieg oder Niederlage mit Ausraster,
 schlagfertiger Spruch, absurde Situation; bei GTA zusätzlich Physik-Fail, NPC-Szene, Verfolgungsjagd, Easter Egg, Bug.
-Ist das Feld kampagne gefüllt, stammt das Material aus einer Clipping-Kampagne: Ein GTA-Bezug ist dann nicht nötig. Behalte großzügig, wenn die Signale stark sind und das Transkript eine Reaktion zeigt.
+Ist das Feld kampagne gefüllt, stammt das Material aus einer Clipping-Kampagne; das Briefing zählt zusätzlich. Auch dann gilt: nur GTA-6-Gameplay. Reine Gespräche, Just Chatting, andere Spiele oder Menüs ohne GTA-6-Spielszene verwerfen (keep = false).
 Verwirf ruhiges Erzählen, Menüs, Ladebildschirme, Werbung, Chat-Vorlesen ohne Pointe, Gespräche über anderes.
 Verwirf, wenn das Transkript nach Story-Dialog zwischen Spielfiguren (Cutscene) oder nach Handlungs-Spoilern klingt.
 
