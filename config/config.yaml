@@ -13,14 +13,16 @@ ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, reserved_direc
           youtube_campaign_exceptions: [124] }
 signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15],
            chat_lag_s: 7, min_score: 1.5, zscore_window_s: 1200, min_history_s: 180, detect_delay_s: 90 }
-editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 100,
-          campaign_min_score: 60 }  # Kampagnen-Footage: Test ab 18.11., Andy prüft im Review-Modus jeden Clip
+editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 60, max_chief_calls_per_day: 100,
+          campaign_min_score: 50 }  # 18.11. mittags: Quantität vor Qualität (Andy); vorher 70/60. Am 02.12. neu bewerten
 gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15,
         campaign_auto_after: 10 }  # Kampagnen-Clips automatisch nach 10 Freigaben in Folge (Andy, 18.11.)
 render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], caption_styles: [a, b, c] }  # knackig (Andy, 18.11.)
-# Andy, 18.11.: Abstand 30 min; Anlauf 5/Tag, danach TikTok 12, YouTube 8, Instagram 4 (Regel-Vorschlag Punkt 4)
-pacing: { warmup_days: 7, start_per_day: 5, max_per_day: { tiktok: 12, youtube: 8, instagram: 4 }, default_max_per_day: 8,
-          min_gap_minutes: 30, jitter_minutes: 10 }
+# Andy, 18.11. mittags: Start mit maximalem Output („Quantität vor Qualität“), am 02.12. neu bewerten.
+# 30 Posts/Tag je Konto, 3 min Abstand, kein Anlauf. TikTok 15: mehr Videos lässt die Schnittstelle nicht zu
+# (Zernio: 15 Videos + 15 Fotoposts je 24 h bei Business-App-Konten). Zernio-Grenze 25 Posts/Stunde je Konto.
+pacing: { warmup_days: 7, start_per_day: 30, max_per_day: { tiktok: 15, youtube: 30, instagram: 30 }, default_max_per_day: 30,
+          min_gap_minutes: 3, jitter_minutes: 1 }
 costs: { daily_limit_eur: 3.0, usd_to_eur: 0.92 }   # D6; Kurs ist eine Annahme, bei Bedarf anpassen
 storage: { clip_retention_days: 14, min_free_pct_pause: 8, min_free_pct_prune: 15 }
 transcription: { provider: groq, model: whisper-large-v3-turbo }   # D7

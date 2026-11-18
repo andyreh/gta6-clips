@@ -176,6 +176,14 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Weg: `scripts/youtube_live.py` (prüft vor jedem Stück Ausnahme-Liste und Kampagnenstatus) nimmt den Livestream mit streamlink in 15-Minuten-Stücken (1080p60, ca. 530 MB je Stück) auf und legt fertige Stücke in `data/inbox/kampagne-124/`; ab dort Eingang wie Kampagne 14 (Transkript-Scan, Redaktion, Gate, Freigabe).
 - streamlink springt bei YouTube nicht an den Streamanfang zurück (`--hls-live-restart` brachte Segment 1733 statt 0); das Nachladen der ersten Stunde per yt-dlp hat die Sicherheitsprüfung von Claude Code blockiert (Programm hätte erst geladen werden müssen) → erste Stunde fehlt.
 
+### Maximaler Output zum Start (18.11., mittags)
+- Andy: „Post-Limit pro Tag auf 30 Clips, Zeit zwischen den Clips 3 min … Quantität vor Qualität … in 2 Wochen erinnern … Zeiten für den englischen und deutschen Account einhalten.“
+- Umgesetzt: kein Anlauf mehr, 30 Posts je Konto und Tag (Instagram, YouTube), **TikTok 15** – mehr Videos lässt die Schnittstelle nicht zu (Zernio: 15 Videos + 15 Fotoposts je Konto in rollierenden 24 h bei Business-App-Konten; darüber hält Zernio Posts zurück, TikTok hat zusätzlich ein eigenes Limit). Instagram: 100 Posts/24 h. Zernio: 25 Posts/Stunde je Konto (3 min = 20/h). Abstand 3 min, Streuung 1 min. Ruhezeiten DE 1–7, EN 6–13 Uhr bleiben.
+- Passend zu „Quantität vor Qualität“: Redaktions-Schwelle 70 → 60 (eigene Kanäle), 60 → 50 (Kampagnen).
+- Geplante Posts sofort vorgezogen (13:13–13:20). Erinnerung per Telegram am 02.12.2026, 10 Uhr (Job `reminder.telegram`).
+- Quelle: docs.zernio.com/platforms/tiktok/posts („Daily posting caps“), docs.zernio.com/guides/rate-limits, docs.zernio.com/platforms/instagram.
+- Fix: Die Redaktion schrieb „Ad |“ selbst in die Beschreibung (Prompt-Anweisung) → entfernt; der Code streicht ein solches Präfix und kennzeichnet je Plattform.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

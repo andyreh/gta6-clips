@@ -173,3 +173,19 @@ def test_carousel_decision_once(conn):
     assert "freigegeben" in handle_callback(conn, "approve:carousel:1")
     assert "schon entschieden" in handle_callback(conn, "reject:carousel:1")
     assert "nicht gefunden" in handle_callback(conn, "approve:carousel:9")
+
+
+async def test_reminder_job_sends_text(conn):
+    from datetime import UTC, datetime
+
+    from clips.core import reminders
+
+    jid = reminders.add(conn, datetime(2026, 12, 2, 9, 0, tzinfo=UTC), "Regeln neu bewerten")
+    assert conn.execute("SELECT run_at FROM jobs WHERE id = ?", (jid,)).fetchone()[0].startswith("2026-12-02T09:00")
+    sent = []
+
+    async def notify(text, buttons):
+        sent.append(text)
+
+    await reminders.make_handlers(notify)[reminders.JOB]({"text": "Regeln neu bewerten"})
+    assert sent == ["Erinnerung: Regeln neu bewerten"]

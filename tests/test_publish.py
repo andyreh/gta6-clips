@@ -106,15 +106,18 @@ def test_platform_label_where_the_platform_shows_it(conn, cfg):
 def test_pacing_warmup_gap_and_quiet(conn, cfg):
     aid = _account(conn, started=NOW)
     acc = conn.execute("SELECT * FROM accounts WHERE id = ?", (aid,)).fetchone()
-    assert pacing.daily_cap(cfg, acc, NOW) == 5 and pacing.daily_cap(cfg, acc, NOW + timedelta(days=7)) == 12
+    # Start mit maximalem Output (Andy, 18.11.): TikTok 15 (Schnittstellen-Grenze), sonst 30, kein Anlauf
+    assert pacing.daily_cap(cfg, acc, NOW) == 15 and pacing.daily_cap(cfg, acc, NOW + timedelta(days=7)) == 15
     ig = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "instagram", started=NOW),)).fetchone()
-    assert pacing.daily_cap(cfg, ig, NOW) == 4 and pacing.daily_cap(cfg, ig, NOW + timedelta(days=30)) == 4
-    yt = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "youtube", "en", started=NOW),)).fetchone()
-    assert pacing.daily_cap(cfg, yt, NOW + timedelta(days=7)) == 8
+    assert pacing.daily_cap(cfg, ig, NOW) == 30
+    ramp = cfg.pacing.model_copy(update={"start_per_day": 5, "max_per_day": {"tiktok": 12, "instagram": 4}})
+    rcfg = cfg.model_copy(update={"pacing": ramp})
+    assert pacing.daily_cap(rcfg, acc, NOW) == 5 and pacing.daily_cap(rcfg, acc, NOW + timedelta(days=7)) == 12
+    assert pacing.daily_cap(rcfg, ig, NOW) == 4
     t1 = pacing.next_slot(conn, cfg, acc, NOW)
     conn.execute("INSERT INTO posts (account_id, status, scheduled_at) VALUES (?, 'scheduled', ?)", (aid, iso(t1)))
     t2 = pacing.next_slot(conn, cfg, acc, NOW)
-    assert t2 - t1 >= timedelta(minutes=30)
+    assert t2 - t1 >= timedelta(minutes=cfg.pacing.min_gap_minutes)
     night = datetime(2026, 11, 19, 1, 30, tzinfo=UTC)  # 2:30 Berlin → DE-Ruhezeit bis 7 Uhr
     acc2 = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "youtube"),)).fetchone()
     assert not pacing._in_quiet(cfg, "de", pacing.next_slot(conn, cfg, acc2, night))
