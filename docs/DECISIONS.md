@@ -201,6 +201,11 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Andy: „bitte entferne das Ad-Label in den Videos, in der Caption reicht die Markierung.“ → kein „Werbung/Ad“ mehr im Bild (Renderer), die Gate-Prüfung „Werbekennzeichnung im Bild“ entfällt. Bezahlte Clips bleiben gekennzeichnet (R3): Instagram und YouTube mit „Werbung |“/„Ad |“ am Anfang von Titel und Caption, TikTok mit dem Plattform-Schalter „Bezahlte Partnerschaft“ (`commercialContentType: brand_content`).
 - Andy: „Für Tomo kann ich aktuell nicht mehr einreichen, aber wir posten trotzdem weiter.“ → `campaigns.submissions_open = 0` für Kampagne 124 (`./clips campaigns submissions 124 --closed`): Posts laufen weiter, Telegram zeigt nur „✅ GEPOSTET … Einreichen gerade nicht möglich“, keine Frist und keine Erinnerung. Offene Tomo-Einreichungen auf `not_possible`. Kampagne bleibt aktiv (Erlaubnis und YouTube-Ausnahme gelten weiter).
 
+### Kampagne 127 Dasgasd3m × RUCKUS (18.11.)
+- Andy beigetreten; Regeln aus dem Briefing (von Andy in den Chat kopiert): Streamer Dom = **kick:dasgasd3m**; nur sein GTA-6-Stream vom **19.11.2026** (live oder VOD), keine älteren Clips; Kampagne öffnet 19.11., 9:00 PST (18:00 Uhr bei uns), Einreichen bis 19.12.; nur TikTok und YouTube Shorts; Credit „dasgasd3m on Kick“, Link kick.com/dasgasd3m, **#dasgasdom3**; bezahlt kennzeichnen; Einreichen binnen 30 min.
+- Umgesetzt: Erlaubnis #5 (campaign, Mitschnitt, Ziele tiktok/youtube, EN), Aufnahmefenster 19.11. 08:00 UTC bis 20.11. 12:00 UTC, Pflicht-Hashtag, Credit, Beschreibungszeile, Briefing für die Redaktion. Neu: Posts warten bis `campaigns.starts_at` (19.11., 17:00 UTC).
+- Doms Stream am 18.11. zählt nicht → Mitschnitt gestoppt (Rechte-Gate, Aufnahmefenster).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
