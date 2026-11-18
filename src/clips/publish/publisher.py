@@ -62,20 +62,31 @@ def plan(conn: sqlite3.Connection, cfg: Config, clip_id: int, now: datetime | No
         if conn.execute("SELECT 1 FROM posts WHERE idempotency_key = ?", (key,)).fetchone():
             continue
         rules = dec.rules
+        label = platform_label(cfg, platform, account)
         tags = captions_text.hashtags(chief, rules)
         desc = captions_text.description(chief, rules, lang, rules.credit_text or streamer["credit_handle"] or
-                                         f"@{streamer['login']}", stream["platform"].title())
+                                         f"@{streamer['login']}", stream["platform"].title(), label)
         slot = pacing.next_slot(conn, cfg, account, now)
         pid = conn.execute(
             "INSERT INTO posts (clip_id, account_id, platform, title, description, hashtags, is_paid, scheduled_at, "
             "status, idempotency_key, live) VALUES (?,?,?,?,?,?,?,?,'scheduled',?,?)",
-            (clip_id, account["id"], platform, captions_text.title(chief, lang, rules, 100 if platform == "youtube" else 90),
+            (clip_id, account["id"], platform,
+             captions_text.title(chief, lang, rules, 100 if platform == "youtube" else 90, label),
              desc, json.dumps(tags), int(rules.disclosure_required), iso(slot), key, int(cfg.publish.live)),
         ).lastrowid
         jobs.enqueue(conn, SEND_JOB, {"post_id": pid}, run_at=slot)
         audit(conn, "publish", "publish.plan", f"post:{pid}", "scheduled", iso(slot))
         created.append(pid)
     return created
+
+
+def platform_label(cfg: Config, platform: str, account: sqlite3.Row) -> bool:
+    """Zeigt die Plattform selbst den Werbehinweis? TikTok immer (`commercialContentType`), Instagram nur mit
+    Facebook-Login-Verbindung (`paid_label_ok`), YouTube nicht (Zernio hat dafür kein Feld). Im Testbetrieb
+    (TikTok-Entwurf) wird der Schalter nicht gesetzt, dann bleibt der Text-Hinweis."""
+    if platform == "tiktok":
+        return cfg.publish.live
+    return platform == "instagram" and bool(account["paid_label_ok"])
 
 
 def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: str,
@@ -93,7 +104,7 @@ def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: 
             levels = tiktok_levels or ["PUBLIC_TO_EVERYONE"]
             tt["privacy_level"] = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else levels[0]
             if paid:
-                tt["commercial_content_type"] = "brand_content"
+                tt["commercialContentType"] = "brand_content"  # TikTok zeigt „Bezahlte Partnerschaft“
         else:
             tt["draft"] = True  # Testbetrieb: landet nur im Creator-Postfach
         data["tiktokSettings"] = tt

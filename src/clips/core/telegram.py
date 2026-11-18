@@ -71,7 +71,7 @@ def handle_command(conn: sqlite3.Connection, cfg: Config, command: str) -> tuple
 
 
 def handle_callback(conn: sqlite3.Connection, data: str) -> str:
-    """Verarbeitet Knopfdrücke. Format: 'release_stop' | 'approve:clip:<id>' | 'reject:clip:<id>' | 'confirm:perm:<id>'."""
+    """Verarbeitet Knopfdrücke. Format: 'release_stop' | 'approve:clip:<id>' | 'reject:clip:<id>' | 'cancel:clip:<id>' | 'confirm:perm:<id>'."""
     if data == RELEASE_STOP:
         flags.resume(conn, ACTOR, release_stop=True)
         return "Notbremse gelöst. Posten ist wieder erlaubt."
@@ -80,6 +80,17 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
         item_id = int(raw_id)
     except ValueError:
         return "Unbekannter Knopf."
+    if kind == "clip" and action == "cancel":
+        # Automatisch freigegebener Kampagnen-Clip: geplante Posts absagen; zählt als Ablehnung (stoppt die Automatik)
+        n = conn.execute("UPDATE posts SET status = 'cancelled', error = 'von Andy gestoppt' "
+                         "WHERE clip_id = ? AND status = 'scheduled'", (item_id,)).rowcount
+        conn.execute("UPDATE clips SET approved_by = NULL, gate_passed = 0 WHERE id = ?", (item_id,))
+        audit(conn, ACTOR, "review.reject", f"clip:{item_id}", "reject", "automatisch freigegeben, gestoppt")
+        sent = conn.execute("SELECT COUNT(*) FROM posts WHERE clip_id = ? AND status IN ('posted', 'sending')",
+                            (item_id,)).fetchone()[0]
+        note = f" {sent} schon gepostet, bitte in der App löschen." if sent else ""
+        return (f"Clip #{item_id}: gestoppt, {n} geplante Posts abgesagt.{note} "
+                "Kampagnen-Clips laufen wieder über deine Freigabe.")
     if kind == "clip" and action in ("approve", "reject"):
         if conn.execute("SELECT 1 FROM clips WHERE id = ?", (item_id,)).fetchone() is None:
             return f"Clip #{item_id} nicht gefunden."

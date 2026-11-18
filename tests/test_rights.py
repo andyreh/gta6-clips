@@ -138,14 +138,13 @@ def test_recorder_needs_global_switch(conn):
     assert chk(conn, sid, ingest_mode="recorder", allow_recorder=True).allowed
 
 
-def test_recorder_for_campaigns_and_direct_consent_only(conn):
+def test_recorder_for_campaigns_consent_and_public_policy(conn):
     sid = streamer(conn)
     perm(conn, sid, ingest_modes=["official", "recorder"])  # direct_written: seit 17.11. erlaubt (D2)
     assert chk(conn, sid, ingest_mode="recorder", allow_recorder=True).allowed
     sid2 = streamer(conn, login="publicchan")
-    perm(conn, sid2, kind="public_statement", ingest_modes=["recorder"])
-    d = chk(conn, sid2, ingest_mode="recorder", allow_recorder=True)
-    assert not d.allowed and "Zusage" in d.reason
+    perm(conn, sid2, kind="public_statement", ingest_modes=["recorder"])  # seit 18.11.: zählt wie eine Zusage
+    assert chk(conn, sid2, ingest_mode="recorder", allow_recorder=True).allowed
 
 
 def test_recorder_needs_permission_even_with_switch(conn):

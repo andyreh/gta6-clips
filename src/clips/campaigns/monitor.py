@@ -17,7 +17,7 @@ from datetime import timedelta
 
 import httpx
 
-from clips.campaigns.sources import Listing, clyper, content_rewards, http_client
+from clips.campaigns.sources import Listing, clyper, content_rewards, http_client, vyro
 from clips.core import jobs
 from clips.core.audit import audit
 from clips.core.db import iso, utcnow
@@ -27,9 +27,11 @@ log = logging.getLogger(__name__)
 JOB_KIND = "campaigns.poll"
 INTERVAL = timedelta(minutes=30)
 KEYWORDS = re.compile(r"\b(gta\s*(?:6|vi)|grand\s+theft\s+auto|gta)\b", re.I)
+# Regel-Vorschlag Punkt 2 (Andy, 18.11.): auch Gaming-/Streamer-Kampagnen ohne GTA melden; Andy entscheidet per Knopf
+GAMING = re.compile(r"\b(gaming|gamer|games?|video\s*games?|twitch|kick\.com|streamer|livestream|esports?|rockstar)\b", re.I)
 
 Notify = Callable[[str, list[tuple[str, str]]], Awaitable[None]]
-SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch}
+SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch, vyro.SOURCE: vyro.fetch}
 
 
 # ---------------------------------------------------------------- Treffer
@@ -54,6 +56,8 @@ def match_reason(listing: Listing, names: dict[str, str]) -> str | None:
     reasons = []
     if m := KEYWORDS.search(text):
         reasons.append(f"Stichwort „{m.group(0)}“")
+    elif m := GAMING.search(text):
+        reasons.append(f"Gaming ohne GTA („{m.group(0)}“)")
     words = {_key(w) for w in re.findall(r"[\w'\-]+", text)}
     words |= {_key(a + b) for a, b in zip(text.split(), text.split()[1:])}  # „Kai Cenat“ → kaicenat
     words.add(_key(listing.external_id))
@@ -163,6 +167,8 @@ async def process(conn: sqlite3.Connection, results: dict[str, list[Listing]], n
                 continue
             if not reason or row["status"] in ("rejected", "joined", "active", "ended", "exhausted"):
                 continue
+            if _exhausted(listing):
+                continue  # kein Budget mehr: nicht melden
             if not _should_alert(listing, row, old):
                 continue
             if first_run and source == clyper.SOURCE:

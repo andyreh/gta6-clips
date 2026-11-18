@@ -3,6 +3,12 @@
 Zernio-Doku (llms.txt, docs.zernio.com/posts/create-post, Stand Sept. 2026): Bilder als mehrere `mediaItems` mit
 `type: "image"`; Instagram bis 20, TikTok bis 35 Bilder; YouTube nur mit Video. TikTok-Fotos: Titel höchstens
 90 Zeichen ohne Hashtags, Text in `description`, Sichtbarkeit aus den creator_info-Optionen.
+
+Musik (Andy, 18.11.: „stets passende Musik“): TikTok-Konten über die TikTok-for-Business-App bekommen einen Titel aus
+der Commercial Music Library (`musicSoundInfo`, docs.zernio.com/platforms/tiktok/locations-music, Stand 18.11.2026).
+Die Schnittstelle liefert nur die 100 Trend-Titel eines Landes, keine Suche – gewählt wird der beliebteste Titel aus
+einem Genre, das zu GTA passt (Hip-Hop, Elektro, Latin …). Gibt es keinen, wählt TikTok selbst (`auto_add_music`).
+Offizielle GTA-Songs gibt es dort nicht. Instagram-Karussells bekommen per Schnittstelle keine Musik.
 """
 
 from __future__ import annotations
@@ -33,21 +39,45 @@ def first_slot(cfg: Config, lang: str, now: datetime | None = None) -> datetime:
     return t
 
 
+MUSIC_COUNTRY = {"de": "DE", "en": "US"}
+MUSIC_GENRES = ("hip_hop", "hip hop", "rap", "trap", "phonk", "electronic", "edm", "dance", "house", "synth",
+                "latin", "reggaeton", "funk", "r&b")
+
+
+def pick_track(tracks: list[dict]) -> dict | None:
+    """Beliebtester Titel mit passendem Genre; Titel mit Ausschnitt (`clip`) bevorzugt, weil nur dessen Tonseite
+    in Deutschland zuverlässig abspielbar ist (Zernio-Doku)."""
+    def score(t: dict) -> tuple:
+        genres = " ".join(t.get("genres") or []).lower()
+        return (bool(t.get("clip")), any(g in genres for g in MUSIC_GENRES), -(t.get("rank") or 999))
+    good = [t for t in tracks if (t.get("id") or (t.get("clip") or {}).get("id"))
+            and "all" not in [g.lower() for g in t.get("genres") or []]]  # „ALL“ = Geräusche, keine Musik
+    return max(good, key=score) if good else None
+
+
+def music_id(track: dict | None) -> str | None:
+    return ((track or {}).get("clip") or {}).get("id") or (track or {}).get("id")
+
+
 def tiktok_title(caption: str) -> str:
     first = caption.strip().splitlines()[0]
     return re.sub(r"#\w+", "", first).strip()[:90]
 
 
-def body(row: sqlite3.Row, account: sqlite3.Row, urls: list[str], levels: list[str] | None) -> dict:
+def body(row: sqlite3.Row, account: sqlite3.Row, urls: list[str], levels: list[str] | None,
+         track: dict | None = None) -> dict:
     data: dict = {}
     if account["platform"] == "tiktok":
         levels = levels or ["PUBLIC_TO_EVERYONE"]
-        data["tiktokSettings"] = {
+        tt = {
             "privacy_level": "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else levels[0],
             "allow_comment": True, "content_preview_confirmed": True, "express_consent_given": True,
-            "auto_add_music": True, "photo_cover_index": 0,
+            "auto_add_music": music_id(track) is None, "photo_cover_index": 0,
             "title": tiktok_title(row["caption"]), "description": row["caption"][:4000],
         }
+        if music_id(track):
+            tt["musicSoundInfo"] = {"musicSoundId": music_id(track)}
+        data["tiktokSettings"] = tt
     return {"content": row["caption"], "mediaItems": [{"type": "image", "url": u} for u in urls], "publishNow": True,
             "platforms": [{"platform": account["platform"], "accountId": account["zernio_account_id"],
                            "platformSpecificData": data}],
@@ -83,14 +113,21 @@ async def publish(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, carou
         return []
     urls = [zc.upload(p) for p in slides(row)]
     results, posted = [], False
+    music: list[str] = []
     for acc in accounts:
-        levels = None
+        levels, track = None, None
         if acc["platform"] == "tiktok":
             try:
                 levels = zc.tiktok_privacy_levels(acc["zernio_account_id"])
             except Exception:
                 levels = None
-        b = body(row, acc, urls, levels)
+            try:
+                track = pick_track(zc.tiktok_commercial_music(acc["zernio_account_id"], MUSIC_COUNTRY.get(row["lang"])))
+            except Exception:
+                track = None  # z. B. keine Business-App-Verbindung: TikTok wählt selbst
+            music.append(f"„{track.get('name')}“ von {track.get('artist')} (Commercial Music Library)" if track
+                         else "von TikTok automatisch gewählt")
+        b = body(row, acc, urls, levels, track)
         if dry_run:
             b["dryRun"] = True
         key = str(uuid.uuid5(uuid.NAMESPACE_URL, f"gta6-clips/carousel/{carousel_id}/account/{acc['id']}"))
@@ -109,11 +146,8 @@ async def publish(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, carou
     if posted:
         conn.execute("UPDATE carousels SET status = 'posted', posted_at = ? WHERE id = ?", (iso(utcnow()), carousel_id))
     if not dry_run:
-        # Musik: TikTok wählt bei Fotoposts selbst einen Song (auto_add_music), einen bestimmten Titel kann die
-        # Schnittstelle nicht setzen; Instagram-Karussells bekommen per API gar keine Musik.
-        hint = ("\n\nMusik: TikTok hat automatisch einen Song gewählt. Den GTA-Song kannst du in der TikTok-App "
-                "unter „Musik bearbeiten“ tauschen, falls er für das Konto verfügbar ist. Instagram-Karussells "
-                "bekommen per Schnittstelle keine Musik.") if posted else ""
+        hint = (f"\n\nMusik TikTok: {music[0]}. Instagram-Karussells bekommen per Schnittstelle keine Musik."
+                if posted and music else "")
         await notify(f"Karussell #{carousel_id} ({row['lang'].upper()}):\n" + "\n".join(results) + hint, [])
     return results
 

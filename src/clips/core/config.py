@@ -64,6 +64,8 @@ class GateCfg(_Strict):
     spoiler_max: float = 0.3
     other_risk_max: float = 0.5
     no_violence_first_s: int = 15
+    # Auto-Modus nur für Kampagnen-Clips: ab so vielen Freigaben in Folge ohne Ablehnung (Andy, 18.11.)
+    campaign_auto_after: int = 10
 
 
 class RenderCfg(_Strict):
@@ -76,11 +78,12 @@ class RenderCfg(_Strict):
 
 class PacingCfg(_Strict):
     warmup_days: int = 7
-    start_per_day: int = 3
-    max_per_day: int = 8
-    min_gap_minutes: int = 90
-    jitter_minutes: int = 20
-    instagram_max_per_day: int = 4
+    start_per_day: int = 5
+    # Höchstwert nach dem Anlauf je Plattform; Instagram drosselt Reichweite bei vielen Reels pro Tag
+    max_per_day: dict[str, int] = Field(default_factory=lambda: {"tiktok": 12, "youtube": 8, "instagram": 4})
+    default_max_per_day: int = 8
+    min_gap_minutes: int = 30
+    jitter_minutes: int = 10
 
 
 class CostsCfg(_Strict):

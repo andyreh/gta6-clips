@@ -60,6 +60,12 @@ class ZernioClient:
         levels = info.get("privacy_level_options") or info.get("privacyLevelOptions") or []
         return [lv if isinstance(lv, str) else lv.get("value") for lv in levels]
 
+    def tiktok_commercial_music(self, account_id: str, country: str | None = None) -> list[dict]:
+        """Die 100 aktuell beliebtesten Titel der Commercial Music Library (nur TikTok-for-Business-Verbindung)."""
+        _, body = self._req("GET", f"/accounts/{account_id}/tiktok/commercial-music",
+                            params={"countryCode": country} if country else None)
+        return body.get("tracks", []) if isinstance(body, dict) else []
+
     def upload(self, path: Path) -> str:
         ctype = mimetypes.guess_type(path.name)[0] or "video/mp4"
         _, pre = self._req("POST", "/media/presign",

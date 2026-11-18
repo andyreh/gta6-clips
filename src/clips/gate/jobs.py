@@ -1,4 +1,9 @@
-"""Gate-Job: Prüfen → im Freigabe-Modus Video an Telegram, in Automatik direkt zum Posten."""
+"""Gate-Job: Prüfen → im Freigabe-Modus Video an Telegram, in Automatik direkt zum Posten.
+
+Kampagnen-Clips gehen auch im Freigabe-Modus automatisch raus, sobald Andy die letzten
+`gate.campaign_auto_after` Kampagnen-Clips ohne Ablehnung freigegeben hat (Andy, 18.11.). Er bekommt jeden
+dieser Clips trotzdem zu sehen, mit einem Knopf „Nicht posten“; der zählt als Ablehnung und stoppt die Automatik.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from clips.core import flags, jobs
+from clips.core.audit import audit
 from clips.core.config import Config
 from clips.core.kinds import GATE_JOB, MODE_AUTO_FLAG, PUBLISH_JOB
 from clips.gate.checks import evaluate
@@ -18,6 +24,21 @@ SendVideo = Callable[[Path, str, list[tuple[str, str]]], Awaitable[None]]
 
 def effective_mode(conn: sqlite3.Connection, cfg: Config) -> str:
     return "auto" if flags.is_set(conn, MODE_AUTO_FLAG) else cfg.mode
+
+
+def campaign_auto(conn: sqlite3.Connection, cfg: Config, clip_id: int) -> bool:
+    """Kampagnen-Clip und die letzten N Entscheidungen über Kampagnen-Clips waren alle Freigaben."""
+    n = cfg.gate.campaign_auto_after
+    kind = conn.execute("SELECT p.kind FROM clips c JOIN permissions p ON p.id = c.permission_id WHERE c.id = ?",
+                        (clip_id,)).fetchone()
+    if n <= 0 or kind is None or kind["kind"] != "campaign":
+        return False
+    rows = conn.execute(
+        "SELECT a.action FROM audit_log a JOIN clips c ON a.subject = 'clip:' || c.id "
+        "JOIN permissions p ON p.id = c.permission_id "
+        "WHERE a.action IN ('review.approve', 'review.reject') AND p.kind = 'campaign' ORDER BY a.id DESC LIMIT ?",
+        (n,)).fetchall()
+    return len(rows) >= n and all(r["action"] == "review.approve" for r in rows)
 
 
 def review_caption(conn: sqlite3.Connection, clip_id: int) -> str:
@@ -52,6 +73,13 @@ def make_handlers(conn: sqlite3.Connection, cfg: Config, send_video: SendVideo, 
             jobs.enqueue(conn, PUBLISH_JOB, {"clip_id": clip_id})
             return
         path = Path(conn.execute("SELECT file_path FROM clips WHERE id = ?", (clip_id,)).fetchone()[0])
+        if result == "pass" and campaign_auto(conn, cfg, clip_id):
+            conn.execute("UPDATE clips SET approved_by = 'auto-kampagne' WHERE id = ?", (clip_id,))
+            audit(conn, "gate", "review.auto", f"clip:{clip_id}", "approve", "Kampagnen-Automatik")
+            jobs.enqueue(conn, PUBLISH_JOB, {"clip_id": clip_id})
+            await send_video(path, "Automatisch freigegeben (Kampagne). Wird nach Plan gepostet.\n"
+                             + review_caption(conn, clip_id), [("Nicht posten", f"cancel:clip:{clip_id}")])
+            return
         await send_video(path, review_caption(conn, clip_id),
                          [("Freigeben", f"approve:clip:{clip_id}"), ("Ablehnen", f"reject:clip:{clip_id}")])
 

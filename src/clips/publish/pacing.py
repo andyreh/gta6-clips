@@ -1,5 +1,5 @@
-"""Posting-Takt je Konto: Warm-up-Rampe (3 → 8 pro Tag über 7 Tage), Mindestabstand 90 min + Streuung,
-Ruhezeiten je Sprache, Instagram höchstens 4 pro Tag."""
+"""Posting-Takt je Konto: Warm-up-Rampe (5 pro Tag → Plattform-Höchstwert über 7 Tage; TikTok 12, YouTube 8,
+Instagram 4), Mindestabstand 30 min + Streuung, Ruhezeiten je Sprache."""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ def daily_cap(cfg: Config, account: sqlite3.Row, now: datetime) -> int:
     p = cfg.pacing
     started = parse_iso(account["warmup_started_at"]) if account["warmup_started_at"] else now
     days = max(0, (now - started).days)
-    cap = p.start_per_day + round((p.max_per_day - p.start_per_day) * min(days, p.warmup_days) / p.warmup_days)
+    top = p.max_per_day.get(account["platform"], p.default_max_per_day)
+    start = min(p.start_per_day, top)
+    cap = start + round((top - start) * min(days, p.warmup_days) / p.warmup_days)
     if account["daily_cap"]:
         cap = min(cap, account["daily_cap"])
-    if account["platform"] == "instagram":
-        cap = min(cap, p.instagram_max_per_day)
     return cap
 
 

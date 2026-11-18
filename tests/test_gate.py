@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from clips.core import jobs, tools
+from clips.core.audit import audit
 from clips.core.kinds import MODE_AUTO_FLAG, PUBLISH_JOB
 from clips.core.telegram import handle_callback, handle_command
 from clips.editor import pipeline
@@ -114,3 +115,37 @@ async def test_auto_mode_skips_review(conn, cfg, ff, tmp_path):
     await gate_jobs.make_handlers(conn, cfg, send_video, None)["gate.clip"]({"clip_id": clip_id})
     assert sent == [] and conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (PUBLISH_JOB,)).fetchone()
     assert "Freigabe-Modus" in handle_command(conn, cfg, "review")[0]
+
+
+async def test_campaign_clips_auto_after_ten_approvals(conn, cfg, ff, tmp_path, monkeypatch):
+    _, clip_id = _clip(conn, cfg, ff, tmp_path)
+    perm_id = conn.execute("SELECT permission_id FROM clips WHERE id = ?", (clip_id,)).fetchone()[0]
+    camp = conn.execute("INSERT INTO campaigns (source, external_id, title, url, status) "
+                        "VALUES ('content_rewards', 'c9', 'X', 'https://x', 'active')").lastrowid
+    conn.execute("UPDATE permissions SET kind = 'campaign', campaign_id = ?, disclosure_required = 1 WHERE id = ?",
+                 (camp, perm_id))
+
+    def approved_other():
+        other = conn.execute("INSERT INTO clips (candidate_id, permission_id, language, file_path, duration, gate_json) "
+                             "SELECT candidate_id, permission_id, language, file_path, duration, gate_json FROM clips "
+                             "WHERE id = ?", (clip_id,)).lastrowid
+        audit(conn, "andy", "review.approve", f"clip:{other}", "approve")
+
+    for _ in range(9):
+        approved_other()
+    assert not gate_jobs.campaign_auto(conn, cfg, clip_id)
+    approved_other()
+    assert gate_jobs.campaign_auto(conn, cfg, clip_id)
+    monkeypatch.setattr(gate_jobs, "evaluate", lambda *a: "pass")
+    sent = []
+
+    async def send_video(path, caption, buttons):
+        sent.append((caption, buttons))
+
+    await gate_jobs.make_handlers(conn, cfg, send_video, None)["gate.clip"]({"clip_id": clip_id})
+    caption, buttons = sent[0]
+    assert caption.startswith("Automatisch freigegeben") and buttons == [("Nicht posten", f"cancel:clip:{clip_id}")]
+    assert conn.execute("SELECT approved_by FROM clips WHERE id = ?", (clip_id,)).fetchone()[0] == "auto-kampagne"
+    assert conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (PUBLISH_JOB,)).fetchone()
+    assert "gestoppt" in handle_callback(conn, f"cancel:clip:{clip_id}")
+    assert not gate_jobs.campaign_auto(conn, cfg, clip_id)  # Stopp zählt als Ablehnung → wieder Freigabe-Modus

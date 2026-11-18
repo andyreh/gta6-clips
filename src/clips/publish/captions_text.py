@@ -1,4 +1,9 @@
-"""Titel, Beschreibung und Hashtags je Plattform und Sprache (R3: „Werbung |“/„Ad |“ am Anfang bei bezahlten Clips)."""
+"""Titel, Beschreibung und Hashtags je Plattform und Sprache.
+
+R3: Bezahlte Clips sind immer gekennzeichnet. Wo die Plattform den Hinweis selbst zeigt (TikTok „Inhalte mit
+Markenbezug“, Instagram „Bezahlte Partnerschaft“ mit Facebook Login), bleibt der Text sauber (Andy, 18.11.);
+sonst „Werbung |“/„Ad |“ am Anfang. Der Hinweis im Bild bleibt in jedem Fall.
+"""
 
 from __future__ import annotations
 
@@ -15,23 +20,28 @@ def hashtags(chief: dict, rules: Rules) -> list[str]:
     return tags[: max(5, required)]
 
 
-def description(chief: dict, rules: Rules, lang: str, streamer_handle: str, platform_name: str) -> str:
+def text_label(rules: Rules, platform_label: bool) -> bool:
+    return rules.disclosure_required and not platform_label
+
+
+def description(chief: dict, rules: Rules, lang: str, streamer_handle: str, platform_name: str,
+                platform_label: bool = False) -> str:
     base = (chief.get(f"beschreibung_{lang}") or "").strip()
     source = f"Clip: {streamer_handle} ({platform_name})"
     if source.lower() not in base.lower():
         base = f"{base}\n{source}".strip()
     if rules.required_description and rules.required_description not in base:
         base = f"{base}\n{rules.required_description}"
-    if rules.disclosure_required:
+    if text_label(rules, platform_label):
         prefix = "Werbung | " if lang == "de" else "Ad | "
         if not base.startswith(prefix):
             base = prefix + base
     return base
 
 
-def title(chief: dict, lang: str, rules: Rules, limit: int = 90) -> str:
+def title(chief: dict, lang: str, rules: Rules, limit: int = 90, platform_label: bool = False) -> str:
     t = (chief.get(f"titel_{lang}") or chief.get("hook_text") or "").strip()
-    if rules.disclosure_required:
+    if text_label(rules, platform_label):
         t = ("Werbung | " if lang == "de" else "Ad | ") + t
     return t[:limit]
 

@@ -80,16 +80,37 @@ def test_texts_paid_and_required():
     desc = captions_text.description(chief, rules, "en", "@kaicenat", "Twitch")
     assert desc.startswith("Ad | ") and "Clip: @kaicenat (Twitch)" in desc and "Link: kick.com/x" in desc
     assert captions_text.title(chief, "en", rules).startswith("Ad | ")
+    # Plattform zeigt den Hinweis selbst (TikTok live, Instagram mit Facebook Login): Text bleibt sauber
+    assert captions_text.description(chief, rules, "en", "@kaicenat", "Twitch", platform_label=True).startswith("Kai")
+    assert captions_text.title(chief, "en", rules, platform_label=True) == "Kai launches"
+
+
+def test_platform_label_where_the_platform_shows_it(conn, cfg):
+    live = cfg.model_copy(update={"publish": cfg.publish.model_copy(update={"live": True})})
+    tt = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "tiktok"),)).fetchone()
+    ig = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "instagram"),)).fetchone()
+    yt = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "youtube"),)).fetchone()
+    assert publisher.platform_label(live, "tiktok", tt) and not publisher.platform_label(cfg, "tiktok", tt)
+    assert not publisher.platform_label(live, "instagram", ig) and not publisher.platform_label(live, "youtube", yt)
+    pid = conn.execute("INSERT INTO posts (account_id, platform, title, description, hashtags, is_paid, status, idempotency_key) "
+                       "VALUES (?, 'tiktok', 't', 'x', '[]', 1, 'scheduled', 'k9')", (tt["id"],)).lastrowid
+    post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
+    settings = publisher.build_body(live, post, tt, "u")["platforms"][0]["platformSpecificData"]["tiktokSettings"]
+    assert settings["commercialContentType"] == "brand_content"
 
 
 def test_pacing_warmup_gap_and_quiet(conn, cfg):
     aid = _account(conn, started=NOW)
     acc = conn.execute("SELECT * FROM accounts WHERE id = ?", (aid,)).fetchone()
-    assert pacing.daily_cap(cfg, acc, NOW) == 3 and pacing.daily_cap(cfg, acc, NOW + timedelta(days=7)) == 8
+    assert pacing.daily_cap(cfg, acc, NOW) == 5 and pacing.daily_cap(cfg, acc, NOW + timedelta(days=7)) == 12
+    ig = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "instagram", started=NOW),)).fetchone()
+    assert pacing.daily_cap(cfg, ig, NOW) == 4 and pacing.daily_cap(cfg, ig, NOW + timedelta(days=30)) == 4
+    yt = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "youtube", "en", started=NOW),)).fetchone()
+    assert pacing.daily_cap(cfg, yt, NOW + timedelta(days=7)) == 8
     t1 = pacing.next_slot(conn, cfg, acc, NOW)
     conn.execute("INSERT INTO posts (account_id, status, scheduled_at) VALUES (?, 'scheduled', ?)", (aid, iso(t1)))
     t2 = pacing.next_slot(conn, cfg, acc, NOW)
-    assert t2 - t1 >= timedelta(minutes=90)
+    assert t2 - t1 >= timedelta(minutes=30)
     night = datetime(2026, 11, 19, 1, 30, tzinfo=UTC)  # 2:30 Berlin → DE-Ruhezeit bis 7 Uhr
     acc2 = conn.execute("SELECT * FROM accounts WHERE id = ?", (_account(conn, "youtube"),)).fetchone()
     assert not pacing._in_quiet(cfg, "de", pacing.next_slot(conn, cfg, acc2, night))
@@ -218,7 +239,7 @@ async def test_carousel_posts_only_to_same_language(conn, cfg, tmp_path):
     assert all(len(b["mediaItems"]) == 3 and b["mediaItems"][0]["type"] == "image" for b in posts)
     tt = next(b for b in posts if b["platforms"][0]["platform"] == "tiktok")["platforms"][0]["platformSpecificData"]
     assert tt["tiktokSettings"]["title"] == "1 day left 🌴" and tt["tiktokSettings"]["privacy_level"] == "PUBLIC_TO_EVERYONE"
-    assert tt["tiktokSettings"]["auto_add_music"] is True and "TikTok-App" in inbox.messages[-1][0]
+    assert tt["tiktokSettings"]["auto_add_music"] is True and "automatisch gewählt" in inbox.messages[-1][0]
     assert await cpub.publish(conn, live, zc, 2, inbox) == []  # nicht doppelt
 
 
@@ -228,3 +249,19 @@ def test_carousel_waits_for_quiet_hours(cfg):
     night_us = datetime(2026, 11, 18, 8, 0, tzinfo=UTC)  # 9 Uhr Berlin: EN-Ruhezeit bis 13 Uhr
     assert cpub.first_slot(cfg, "en", night_us).astimezone(pacing.ZoneInfo(cfg.timezone)).hour == 13
     assert cpub.first_slot(cfg, "de", night_us) == night_us
+
+
+def test_carousel_music_from_commercial_library():
+    from clips.carousel import publish as cpub
+
+    tracks = [{"rank": 1, "id": "a", "name": "Jazz", "genres": ["JAZZ"], "clip": {"id": "ca"}},
+              {"rank": 2, "id": "b", "name": "Sound", "genres": ["ALL"], "clip": {"id": "cb"}},
+              {"rank": 3, "id": "c", "name": "Time Back", "genres": ["ELECTRONIC", "HIP_HOP/RAP"], "clip": {"id": "cc"}},
+              {"rank": 4, "id": "d", "name": "Rap ohne Clip", "genres": ["HIP_HOP/RAP"]}]
+    best = cpub.pick_track(tracks)
+    assert best["name"] == "Time Back" and cpub.music_id(best) == "cc"
+    assert cpub.pick_track([]) is None and cpub.pick_track([tracks[1]]) is None
+    row = {"id": 1, "caption": "1 day left 🌴\n#gta6", "lang": "en"}
+    acc = {"platform": "tiktok", "zernio_account_id": "z"}
+    tt = cpub.body(row, acc, ["u"], None, best)["platforms"][0]["platformSpecificData"]["tiktokSettings"]
+    assert tt["musicSoundInfo"] == {"musicSoundId": "cc"} and tt["auto_add_music"] is False

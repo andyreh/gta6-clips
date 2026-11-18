@@ -35,9 +35,10 @@ class RightsError(ValueError):
     pass
 
 
-# D2 (Andy, 16./17.11.): Mitschnitt bei Kampagnen und bei ausdrücklicher Zusage des Streamers,
-# nicht bei bloßen öffentlichen Aussagen.
-RECORDER_KINDS = ("campaign", "direct_written", "direct_oauth")
+# D2 (Andy, 16./17.11.): Mitschnitt bei Kampagnen und bei ausdrücklicher Zusage des Streamers.
+# 18.11. (Andy, Regel-Vorschlag Punkt 1): eine öffentliche Clip-Erlaubnis („Clips erlaubt“) zählt wie eine Zusage,
+# sobald Andy den Fund bestätigt hat.
+RECORDER_KINDS = ("campaign", "direct_written", "direct_oauth", "public_statement")
 
 
 # ---------------------------------------------------------------- Prüfung

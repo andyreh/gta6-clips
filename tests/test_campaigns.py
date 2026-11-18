@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx
 
 from clips.campaigns import monitor
-from clips.campaigns.sources import clyper, content_rewards, http_client
+from clips.campaigns.sources import clyper, content_rewards, http_client, vyro
 from clips.core import jobs
 from clips.core.telegram import handle_callback
 from clips.rights import registry
@@ -74,6 +74,20 @@ def test_parse_clyper_groups_and_names():
     got = {c.external_id: c for c in clyper.parse(page)}
     assert got["kai-cenat"].state == "now" and got["kai-cenat"].title == "Kai Cenat"
     assert got["adin-ross"].state == "ended"
+
+
+def test_parse_vyro_initial_page():
+    camp = {"id": "x1", "slug": "gta-6-launch-ab12", "name": "GTA 6 Launch Clips", "visibility": "public",
+            "workspace": {"name": "Rockstar Fans"}, "payoutModel": {"model": "CPM", "payRate": 2.5},
+            "budget": {"value": 10000, "spent": 4000, "remaining": 6000}, "status": {"id": "active"},
+            "targeting": {"languages": ["en"], "platforms": ["tiktok", "youtube"]},
+            "requirements": {"text": {"ftcDisclosureHashtags": ["#ad"]}}}
+    hidden = dict(camp, slug="intern", visibility="private")
+    page = flight_page('6:["$","$L4b",null,{"initialPage":{"data":' + json.dumps([camp, hidden]) + '}}]\n')
+    [c] = vyro.parse(page)
+    assert c.url == "https://vyro.com/campaigns/gta-6-launch-ab12" and c.brand == "Rockstar Fans"
+    assert c.rate_per_1k_usd == 2.5 and c.budget_left_usd == 6000 and c.platforms == ["tiktok", "youtube"]
+    assert c.raw["disclosure"] == ["#ad"]
 
 
 def test_keyword_matching_word_boundaries():

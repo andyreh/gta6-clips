@@ -75,6 +75,14 @@ class TwitchClient:
         return out
 
 
+    def users(self, user_ids: list[str]) -> list[dict]:
+        """Get Users (bis 100 je Aufruf): login, display_name, description (Kanal-Beschreibung)."""
+        out: list[dict] = []
+        for i in range(0, len(user_ids), 100):
+            out += self.get("/users", [("id", u) for u in user_ids[i:i + 100]]).get("data") or []
+        return out
+
+
 def _to_stream(s: dict) -> LiveStream:
     return LiveStream(
         platform="twitch",

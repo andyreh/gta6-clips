@@ -1,6 +1,6 @@
-# Vorschlag: Regeln lockern für mehr Volumen (zur Besprechung)
+# Vorschlag: Regeln lockern für mehr Volumen
 
-Stand 18.11.2026. Umgesetzt: Schwelle 60 für Kampagnen (Test), Postabstand 30 Minuten. Der Rest wartet auf deine Entscheidung.
+Stand 18.11.2026, mittags. **Punkte 1–6 umgesetzt** (Andy: „nach deiner Empfehlung direkt umsetzen“), Punkt 7 nicht. Details in `docs/DECISIONS.md` → „Regeln gelockert“.
 
 ## Kurzfassung
 
