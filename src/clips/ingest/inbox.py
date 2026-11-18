@@ -23,6 +23,7 @@ from clips.signals.jobs import EDITOR_JOB
 
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".ts", ".m4v", ".webm"}
 SCAN_JOB = "inbox.scan"
+TRANSCRIPT_SCAN_JOB = "inbox.transcript_scan"
 SETTLE_S = 60  # Datei erst nehmen, wenn sie eine Minute nicht mehr gewachsen ist
 # Footage hat nur das Lautheitssignal; bei 1,5 blieben aus drei Stunden nur 5 Spitzen übrig.
 # Die stärksten (bis max_candidates) gehen an die Redaktion, die aussortiert.
@@ -54,24 +55,29 @@ def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidate
     audio.process_new_segments(conn, cfg, stream_id, Path(stream["buffer_dir"]), include_last=True)
     start = int(parse_iso(stream["started_at"]).timestamp())
     end = int(parse_iso(stream["ended_at"]).timestamp())
-    before, after = cfg.signals.window
+    _before, after = cfg.signals.window
     peaks = fuse.detect_range(conn, cfg, stream_id, start + cfg.signals.min_history_s, end - after,
                              min_score=FOOTAGE_MIN_SCORE)
     limit = max(3, min(max_candidates, (end - start) // 180))
-    created = []
-    for p in peaks[:limit]:
-        if conn.execute("SELECT 1 FROM candidates WHERE stream_id = ? AND abs(peak_t - ?) < ?",
-                        (stream_id, p.t, cfg.signals.min_peak_gap_s)).fetchone():
-            continue
-        s0 = max(p.t + before, start)
-        cid = conn.execute(
-            "INSERT INTO candidates (stream_id, t_start, t_end, wall_start, signals_json, fused_score, status, peak_t, "
-            "created_at) VALUES (?,?,?,?,?,?,'new',?,?)",
-            (stream_id, s0, p.t + after, iso(datetime.fromtimestamp(s0, UTC)), json.dumps(p.parts), p.score, p.t, iso(utcnow())),
-        ).lastrowid
-        jobs.enqueue(conn, EDITOR_JOB, {"candidate_id": cid})
-        created.append(cid)
-    return created
+    return [cid for p in peaks[:limit] if (cid := add_candidate(conn, cfg, stream_id, start, p.t, p.score, p.parts))]
+
+
+def add_candidate(conn: sqlite3.Connection, cfg: Config, stream_id: int, stream_start: int, peak_t: int, score: float,
+                  parts: dict) -> int | None:
+    """Kandidat um peak_t anlegen und an die Redaktion geben; None, wenn schon einer in der Nähe liegt."""
+    if conn.execute("SELECT 1 FROM candidates WHERE stream_id = ? AND abs(peak_t - ?) < ?",
+                    (stream_id, peak_t, cfg.signals.min_peak_gap_s)).fetchone():
+        return None
+    before, after = cfg.signals.window
+    s0 = max(peak_t + before, stream_start)
+    cid = conn.execute(
+        "INSERT INTO candidates (stream_id, t_start, t_end, wall_start, signals_json, fused_score, status, peak_t, "
+        "created_at) VALUES (?,?,?,?,?,?,'new',?,?)",
+        (stream_id, s0, peak_t + after, iso(datetime.fromtimestamp(s0, UTC)), json.dumps(parts, ensure_ascii=False),
+         score, peak_t, iso(utcnow())),
+    ).lastrowid
+    jobs.enqueue(conn, EDITOR_JOB, {"candidate_id": cid})
+    return cid
 
 
 def scan(conn: sqlite3.Connection, cfg: Config) -> list[str]:
@@ -92,9 +98,10 @@ def scan(conn: sqlite3.Connection, cfg: Config) -> list[str]:
                                       game=f"Kampagne #{perm['campaign_id']}")
             conn.execute("UPDATE streams SET eligible_permission_id = ? WHERE id = ?", (perm["id"], sid))
             cands = analyze(conn, cfg, sid)
+            jobs.enqueue(conn, TRANSCRIPT_SCAN_JOB, {"stream_id": sid})
             audit(conn, "ingest", "inbox.file", title, "registered", details={"candidates": len(cands)})
-            messages.append(f"Footage für „{perm['campaign_title']}“ übernommen: {f.name} → {len(cands)} Kandidaten, "
-                            "die Redaktion prüft sie jetzt.")
+            messages.append(f"Footage für „{perm['campaign_title']}“ übernommen: {f.name} → {len(cands)} Kandidaten aus "
+                            "der Lautheit, die Redaktion prüft sie jetzt. Der Transkript-Scan sucht weitere Momente.")
     return messages
 
 

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import typer
 
-from clips.core import flags
+from clips.core import flags, jobs
 from clips.core.config import ROOT, load_config, load_env
 from clips.core.db import open_db
 from clips.core.logs import setup_logging
@@ -361,6 +361,18 @@ def ingest_add_file(
     except Exception as exc:
         _fail(exc)
     typer.echo(f"Quelle #{sid} angelegt.")
+
+
+@ingest_app.command("scan")
+def ingest_scan(stream_id: int = typer.Argument(..., help="Quelle (streams.id)")) -> None:
+    """Footage per Transkript nach Momenten durchsuchen (läuft in der Pipeline, Ergebnis per Telegram)."""
+    from clips.ingest.inbox import TRANSCRIPT_SCAN_JOB
+
+    _cfg, conn = _ctx()
+    if not conn.execute("SELECT 1 FROM streams WHERE id = ?", (stream_id,)).fetchone():
+        _fail(ValueError(f"Quelle #{stream_id} gibt es nicht"))
+    jobs.enqueue(conn, TRANSCRIPT_SCAN_JOB, {"stream_id": stream_id})
+    typer.echo(f"Transkript-Scan für Quelle #{stream_id} eingereiht.")
 
 
 # ---------------------------------------------------------------- Autostart (launchd)

@@ -16,7 +16,7 @@ from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
 from clips.gate import jobs as gate_jobs
 from clips.publish import jobs as publish_jobs
-from clips.ingest import inbox
+from clips.ingest import inbox, transcript_scan
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
 from clips.render import jobs as render_jobs
@@ -76,6 +76,7 @@ async def run(cfg: Config) -> None:
             **publish_jobs.make_handlers(conn, cfg, send, http),
             **maintenance.make_handlers(conn, cfg),
             **inbox.make_handlers(conn, cfg, send),
+            **transcript_scan.make_handlers(conn, cfg, send, http),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)

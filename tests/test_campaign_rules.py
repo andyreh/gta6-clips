@@ -122,3 +122,37 @@ def test_inbox_registers_footage_and_finds_moments(conn, cfg, page, tmp_path):
              for r in conn.execute("SELECT peak_t FROM candidates WHERE stream_id = ?", (stream["id"],))]
     assert any(abs(p - 241) < 6 for p in peaks) and any(abs(p - 401) < 6 for p in peaks)
     assert inbox.scan(conn, cfg) == []  # nicht doppelt
+
+
+def test_transcript_scan_finds_moments_from_text(conn, cfg, monkeypatch, tmp_path):
+    from clips.ingest import local_file, transcript_scan
+
+    try:
+        ff = tools.ffmpeg(cfg)
+    except tools.ToolError:
+        pytest.skip("ffmpeg fehlt")
+    sid = registry.add_streamer(conn, "youtube", "ishowspeed", "IShowSpeed", status="watch")
+    src = tmp_path / "speed.mp4"
+    tools.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:size=64x36:rate=5:duration=700",
+               "-f", "lavfi", "-i", "sine=frequency=300:duration=700", "-c:v", "libx264", "-preset", "ultrafast",
+               "-c:a", "aac", "-shortest", str(src)])
+    stream_id = local_file.register(conn, cfg, sid, src, datetime(2026, 11, 6, 12, tzinfo=UTC))
+    chunks = []
+
+    def fake_transcribe(conn, cfg, wav, lang, seconds, http):
+        chunks.append(round(seconds))
+        return {"text": "", "words": [{"w": "NO", "s": 1.0, "e": 1.2}, {"w": "WAY", "s": 1.3, "e": 1.5},
+                                      {"w": "bro", "s": 9.0, "e": 9.2}]}
+
+    monkeypatch.setattr(transcript_scan.asr, "transcribe", fake_transcribe)
+    answers = [{"momente": [{"sekunde": 300, "score": 85, "grund": "Lachflash"},
+                            {"sekunde": 120, "score": 40, "grund": "zu schwach"}]},
+               {"momente": [{"sekunde": 50, "score": 70, "grund": "Rage"}]}]
+    llm = LLM(conn, cfg, FakeClient(answers))
+    cands = transcript_scan.scan(conn, cfg, llm, stream_id, http=None)
+    assert chunks == [600, 100]
+    start = datetime(2026, 11, 6, 12, tzinfo=UTC).timestamp()
+    rows = conn.execute("SELECT peak_t, signals_json FROM candidates ORDER BY fused_score DESC").fetchall()
+    assert len(cands) == 2 and [r["peak_t"] - start for r in rows] == [300, 650]
+    assert json.loads(rows[0]["signals_json"])["grund"] == "Lachflash"
+    assert transcript_scan.lines([{"w": "a", "s": 0.0}, {"w": "b", "s": 2.0}, {"w": "c", "s": 7.5}]) == ["[0] a b", "[7] c"]
