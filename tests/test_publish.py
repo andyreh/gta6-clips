@@ -198,6 +198,10 @@ async def test_campaign_submission_with_deadline(conn, cfg, ff, tmp_path):
     assert "erledigt" in handle_callback(conn, f"submitted:sub:{sub['id']}")
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
     assert post["is_paid"] == 1 and "#Werbung" in post["description"].split("\n")[0]
+    # HTML-Karte: Link als Code (Antippen kopiert) und direkter Link zur Kampagnenseite
+    camp = conn.execute("SELECT * FROM campaigns WHERE id = ?", (cid,)).fetchone()
+    card = publisher.submit_card(conn, post, camp, "bis 17:30 Uhr")
+    assert f"<code>{post['url']}</code>" in card and 'href="https://contentrewards.com/c/campaigns/c1"' in card
     # Einreichen geschlossen (Tomo, 18.11.): weiter posten, aber keine Einreichung
     conn.execute("UPDATE campaigns SET submissions_open = 0 WHERE id = ?", (cid,))
     conn.execute("DELETE FROM submissions WHERE post_id = ?", (pid,))

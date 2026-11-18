@@ -83,7 +83,7 @@ async def run(cfg: Config) -> None:
             **editor_jobs.make_handlers(conn, cfg, send, http),
             **render_jobs.make_handlers(conn, cfg),
             **gate_jobs.make_handlers(conn, cfg, video, send),
-            **publish_jobs.make_handlers(conn, cfg, send, http),
+            **publish_jobs.make_handlers(conn, cfg, send, http, html_msg),
             **maintenance.make_handlers(conn, cfg),
             **inbox.make_handlers(conn, cfg, send),
             **transcript_scan.make_handlers(conn, cfg, send, http),

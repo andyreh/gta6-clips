@@ -6,6 +6,7 @@ Sicherheitsnetze: Notbremse/Pause werden direkt vor dem Senden geprüft, die Rec
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import re
 import sqlite3
@@ -133,7 +134,8 @@ def _media_url(conn: sqlite3.Connection, zc: ZernioClient, clip: sqlite3.Row) ->
     return url
 
 
-async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id: int, notify: Notify) -> str:
+async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id: int, notify: Notify,
+               html: Notify | None = None) -> str:
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
     if post is None or post["status"] != "scheduled":
         return "skip"
@@ -167,10 +169,11 @@ async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id:
         audit(conn, "publish", "publish.failed", f"post:{post_id}", "failed", str(exc)[:300])
         await notify(f"❌ NICHT GEPOSTET: Post #{post_id} ({post['platform']}) – {exc}", [])
         return "failed"
-    return await _apply(conn, cfg, post_id, resp.get("post", resp), notify)
+    return await _apply(conn, cfg, post_id, resp.get("post", resp), notify, html)
 
 
-async def _apply(conn: sqlite3.Connection, cfg: Config, post_id: int, zpost: dict, notify: Notify) -> str:
+async def _apply(conn: sqlite3.Connection, cfg: Config, post_id: int, zpost: dict, notify: Notify,
+                 html: Notify | None = None) -> str:
     plat = (zpost.get("platforms") or [{}])[0]
     status = plat.get("status") or zpost.get("status")
     conn.execute("UPDATE posts SET zernio_post_id = ?, platform_post_id = ?, url = COALESCE(?, url) WHERE id = ?",
@@ -185,18 +188,19 @@ async def _apply(conn: sqlite3.Connection, cfg: Config, post_id: int, zpost: dic
                      (plat.get("publishedAt") or iso(utcnow()), post_id))
         audit(conn, "publish", "publish.posted", f"post:{post_id}", "posted", plat.get("platformPostUrl") or "")
         if plat.get("platformPostUrl"):
-            await after_published(conn, cfg, post_id, notify)
+            await after_published(conn, cfg, post_id, notify, html)
             return "posted"
     # noch in Arbeit oder Link fehlt (TikTok liefert ihn später)
     jobs.enqueue(conn, RESOLVE_JOB, {"post_id": post_id, "attempt": 1}, run_at=utcnow() + timedelta(minutes=2))
     return "pending"
 
 
-async def resolve(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id: int, attempt: int, notify: Notify) -> None:
+async def resolve(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id: int, attempt: int, notify: Notify,
+                  html: Notify | None = None) -> None:
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
     if post is None or not post["zernio_post_id"] or (post["url"] and post["status"] == "posted"):
         return
-    result = await _apply(conn, cfg, post_id, zc.get_post(post["zernio_post_id"]), notify) if attempt <= 15 else "gave_up"
+    result = await _apply(conn, cfg, post_id, zc.get_post(post["zernio_post_id"]), notify, html) if attempt <= 15 else "gave_up"
     if result == "pending" and attempt >= 15:
         await notify(f"⚠️ Post #{post_id}: kein Link nach 30 Minuten – bitte in Zernio prüfen.", [])
     elif result == "pending":
@@ -222,7 +226,8 @@ def posted_banner(conn: sqlite3.Connection, post: sqlite3.Row) -> str:
     return f"✅ GEPOSTET{test} auf {where}\n{what}\n{post['url']}"
 
 
-async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, notify: Notify) -> None:
+async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, notify: Notify,
+                          html: Notify | None = None) -> None:
     """Link ist da: Andy informieren; bei Kampagnen Einreichung mit Frist anlegen (manuell, V6)."""
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
     perm = conn.execute("SELECT p.* FROM permissions p JOIN clips c ON c.permission_id = p.id WHERE c.id = ?",
@@ -244,19 +249,38 @@ async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, n
     sid = conn.execute("INSERT INTO submissions (post_id, campaign_id, method, due_at, status) VALUES (?,?,'manual',?,'open')",
                        (post_id, camp["id"], iso(due))).lastrowid
     local = due.astimezone(ZoneInfo(cfg.timezone))
-    await notify(
-        f"{posted_banner(conn, post)}\n\n⏱ Jetzt einreichen{mode} – Kampagne: {camp['title']}\n{camp['url']}\n"
-        f"Frist: bis {local:%H:%M} Uhr ({deadline} min nach dem Posten)",
-        [("Eingereicht", f"submitted:sub:{sid}")],
-    )
+    if html is not None:
+        # Andy (18.11.): Einreichen in Sekunden – Link antippen = kopieren, darunter direkt die Kampagnenseite
+        await html(submit_card(conn, post, camp, f"bis {local:%H:%M} Uhr ({deadline} min nach dem Posten){mode}"),
+                   [("Eingereicht", f"submitted:sub:{sid}")])
+    else:
+        await notify(
+            f"{posted_banner(conn, post)}\n\n⏱ Jetzt einreichen{mode} – Kampagne: {camp['title']}\n{camp['url']}\n"
+            f"Frist: bis {local:%H:%M} Uhr ({deadline} min nach dem Posten)",
+            [("Eingereicht", f"submitted:sub:{sid}")],
+        )
     jobs.enqueue(conn, REMIND_JOB, {"submission_id": sid},
                  run_at=due - timedelta(minutes=cfg.publish.submission_reminder_min))
 
 
-async def remind(conn: sqlite3.Connection, submission_id: int, notify: Notify) -> None:
+def submit_card(conn: sqlite3.Connection, post: sqlite3.Row, camp: sqlite3.Row, deadline: str) -> str:
+    """HTML für Telegram: Post-Link als Code (Antippen kopiert), Link zur Kampagnenseite zum Einfügen."""
+    e = html_lib.escape
+    banner = posted_banner(conn, post).split("\n")
+    return (f"<b>{e(banner[0])}</b>\n{e(banner[1])}\n\n⏱ <b>Jetzt einreichen</b> {e(deadline)}\n"
+            f"1️⃣ Link antippen = kopiert:\n<code>{e(post['url'] or '')}</code>\n"
+            f"2️⃣ <a href=\"{e(camp['url'] or '')}\">{e(camp['title'])} öffnen</a> → Submit → einfügen")
+
+
+async def remind(conn: sqlite3.Connection, submission_id: int, notify: Notify, html: Notify | None = None) -> None:
     s = conn.execute("SELECT s.*, p.url FROM submissions s JOIN posts p ON p.id = s.post_id WHERE s.id = ?",
                      (submission_id,)).fetchone()
-    if s and s["status"] == "open":
+    if s and s["status"] == "open" and html is not None:
+        camp = conn.execute("SELECT title, url FROM campaigns WHERE id = ?", (s["campaign_id"],)).fetchone()
+        await html(f"⏰ <b>Erinnerung:</b> Einreichung #{submission_id} läuft bald ab.\n<code>{html_lib.escape(s['url'] or '')}</code>\n"
+                   f"<a href=\"{html_lib.escape(camp['url'] or '')}\">{html_lib.escape(camp['title'])} öffnen</a>",
+                   [("Eingereicht", f"submitted:sub:{submission_id}")])
+    elif s and s["status"] == "open":
         await notify(f"Erinnerung: Einreichung #{submission_id} läuft bald ab. Link: {s['url']}",
                      [("Eingereicht", f"submitted:sub:{submission_id}")])
 
