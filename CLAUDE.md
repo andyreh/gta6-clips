@@ -12,7 +12,7 @@
 - Bezahlte Clips immer mit Werbekennzeichnung.
 - Keine Cutscenes, Spoiler, Leaks, Lizenzmusik; keine grafische Gewalt in den ersten 15 Sekunden.
 - Kein Download von YouTube-Streams. Der streamlink-Mitschnitt bleibt aus, solange `ingest.allow_recorder` nicht ausdrücklich von Andy auf true gesetzt wurde.
-  Ausnahmen nur mit Andys ausdrücklicher Freigabe je Kampagne (`ingest.youtube_campaign_exceptions`, `scripts/youtube_live.py`): Kampagne 14 (einmalig, ein Video), Kampagne 124 (Tomo, alle Streams/Videos solange aktiv; 18.11.).
+  Ausnahmen nur mit Andys ausdrücklicher Freigabe je Kampagne (`ingest.youtube_campaign_exceptions`, `scripts/youtube_live.py`): Kampagne 14 (einmalig, ein Video), Kampagne 124 (Tomo, alle Streams/Videos solange aktiv; 18.11.); seit 18.11. abends alle aktiven Kampagnen (`ingest.youtube_all_campaigns`, Andy: „automatisiere das konstant für alle Streamer“). Ohne Kampagne bleibt YouTube tabu.
 - Geheimnisse nur in `.env`. Diese Datei nie lesen, ausgeben oder committen; mit `.env.example` arbeiten.
 - Nichts auf echten Konten posten, bevor Andy es in dieser Session ausdrücklich freigibt. Tests laufen gegen Testkonten oder mit privater Sichtbarkeit.
 

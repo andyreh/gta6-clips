@@ -20,7 +20,7 @@ from clips.publish import comments
 from clips.publish import jobs as publish_jobs
 from clips.carousel import publish as carousel_publish
 from clips.carousel import review as carousel_review
-from clips.ingest import inbox, transcript_scan
+from clips.ingest import inbox, transcript_scan, youtube_watch
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
 from clips.radar import run as radar
@@ -93,6 +93,7 @@ async def run(cfg: Config) -> None:
             **reminders.make_handlers(send),
             **comments.make_handlers(conn, cfg, send, http),
             **status.make_report_handlers(conn, cfg, send),
+            **youtube_watch.make_handlers(conn, cfg, send, http),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
@@ -104,6 +105,7 @@ async def run(cfg: Config) -> None:
         transcript_scan.schedule(conn)
         comments.schedule(conn)
         status.schedule_report(conn)
+        youtube_watch.schedule(conn)
         radar.schedule(conn, cfg)
         worker = asyncio.create_task(
             jobs.worker(

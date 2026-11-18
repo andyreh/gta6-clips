@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import shutil
+import re
+import subprocess
 import sqlite3
 import time
 from datetime import datetime, timedelta
@@ -50,13 +52,35 @@ def prune_ring(cfg: Config, now: datetime | None = None) -> int:
 
 
 def prune_clips(cfg: Config, now: float | None = None) -> int:
+    """Fertige Clips nach `clip_retention_days`: mit `archive_dir` nach iCloud Drive verschieben und den lokalen Platz
+    freigeben (`brctl evict`, „Mac-Speicher optimieren“), sonst löschen."""
     root = cfg.data_path / "clips"
     if not root.exists():
         return 0
     cutoff = (now or time.time()) - cfg.storage.clip_retention_days * 86400
+    archive = Path(cfg.storage.archive_dir).expanduser() if cfg.storage.archive_dir else None
     n = 0
     for p in root.rglob("*"):
-        if p.is_file() and p.stat().st_mtime < cutoff:
+        if not (p.is_file() and p.stat().st_mtime < cutoff):
+            continue
+        if archive and p.suffix.lower() == ".mp4":
+            target = archive / p.relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(p), target)
+            subprocess.run(["brctl", "evict", str(target)], capture_output=True, check=False)
+        else:
+            p.unlink(missing_ok=True)
+        n += 1
+    return n
+
+
+def prune_work(cfg: Config, conn: sqlite3.Connection) -> int:
+    """Zwischendateien (Kandidaten-Videos, Standbilder) entscheiden Kandidaten löschen – reiner Cache."""
+    keep = {r[0] for r in conn.execute("SELECT id FROM candidates WHERE status IN ('new', 'approved_for_render')")}
+    n = 0
+    for p in (cfg.data_path / "work").glob("cand-*"):
+        m = re.match(r"cand-(\d+)", p.name)
+        if m and int(m.group(1)) not in keep and p.is_file():
             p.unlink(missing_ok=True)
             n += 1
     return n
@@ -68,6 +92,7 @@ def enforce(conn: sqlite3.Connection, cfg: Config, now: datetime | None = None, 
     free = free or (lambda: free_pct(cfg.data_path))
     prune_ring(cfg, now)
     prune_clips(cfg)
+    prune_work(cfg, conn)
     state = "ok"
     if free() < cfg.storage.min_free_pct_prune:
         for t, p in _recorder_segments(cfg):

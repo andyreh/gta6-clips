@@ -168,3 +168,22 @@ async def test_direct_consent_recorded_with_reserved_slot(conn, cfg, ff):
         assert logins == {"direct"}  # einziger Platz geht an die direkte Zusage
     finally:
         await rec.stop_all(conn)
+
+
+def test_youtube_watch_targets_active_campaigns_only(conn, cfg):
+    from clips.ingest import youtube_watch as yw
+    from clips.rights import registry
+
+    sid = registry.add_streamer(conn, "youtube", "tomovids", "Tomo", language="en")
+    for cid, status in ((501, "active"), (502, "joined")):
+        conn.execute("INSERT INTO campaigns (id, source, external_id, title, url, status) VALUES (?, 'x', ?, 't', 'u', ?)",
+                     (cid, str(cid), status))
+        pid = registry.add_permission(conn, sid, "campaign", ["tiktok"], ["en"], ["local_file"], evidence_url="u",
+                                      campaign_id=cid)
+        conn.execute("UPDATE permissions SET confirmed_by_owner_at = '2026-11-18T00:00:00Z' WHERE id = ?", (pid,))
+    on = cfg.model_copy(update={"ingest": cfg.ingest.model_copy(update={"youtube_all_campaigns": True,
+                                                                        "youtube_campaign_exceptions": []})})
+    off = cfg.model_copy(update={"ingest": cfg.ingest.model_copy(update={"youtube_all_campaigns": False,
+                                                                         "youtube_campaign_exceptions": []})})
+    assert yw.targets(conn, on) == [(501, "tomovids")]  # nur aktive Kampagne
+    assert yw.targets(conn, off) == []                    # ohne Freigabe nichts

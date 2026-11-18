@@ -24,7 +24,7 @@ STREAMLINK = ROOT / ".venv" / "bin" / "streamlink"
 
 def allowed(campaign_id: int) -> tuple[bool, str]:
     cfg = load_config()
-    if campaign_id not in cfg.ingest.youtube_campaign_exceptions:
+    if not cfg.ingest.youtube_all_campaigns and campaign_id not in cfg.ingest.youtube_campaign_exceptions:
         return False, "Kampagne nicht in ingest.youtube_campaign_exceptions"
     conn = open_db(cfg.db_path)
     row = conn.execute("SELECT status FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()

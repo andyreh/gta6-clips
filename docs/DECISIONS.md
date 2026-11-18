@@ -242,6 +242,12 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Vorfilter verwarf fast alles mit „kein GTA-6-Element im Transkript“ (sieht keine Bilder). Neu: er bekommt die Twitch/Kick-Kategorie; „Grand Theft Auto VI“ gilt als GTA-6-Gameplay, auch ohne Nennung im Text. Verworfen nur noch klar Nicht-Spiel (Pause, Giveaway, Just Chatting über anderes) oder anderes Spiel. Bildprüfung bleibt beim Chefredakteur.
 - Content Rewards zeigt öffentlich nur eine Seite (Sortier-/Seitenparameter wirkungslos). Neu: Detailseiten der GTA-Kampagnen und der beigetretenen werden gelesen (max. 6 je Lauf), ihre `group.campaignIds` liefern verwandte Kampagnen (max. 10 neue Detailseiten je Lauf).
 
+### Posten ohne Einreichung, YouTube automatisch, Speicher (18.11., abends)
+- Andy: Für jede beigetretene Kampagne posten, auch wenn Einreichen nicht möglich ist („solange ich Clips machen darf“). Tomo war schon so eingestellt (`submissions_open = 0`); kam nichts, weil seine YouTube-Aufnahme nur von Hand startete.
+- Andy: „automatisiere das konstant für alle Streamer“ → Job `ingest.youtube_watch` alle 5 min: prüft youtube.com/@<kanal>/live für die YouTube-Streamer aller aktiven Kampagnen (`ingest.youtube_all_campaigns: true`) und startet `scripts/youtube_live.py`. Ohne Kampagne bleibt YouTube tabu. Twitch/Kick liefen schon automatisch.
+- Speicher: IShowSpeed-Rohmaterial (5,4 GB) auf Andys Wunsch gelöscht. Zwischendateien entschiedener Kandidaten räumt die Speicherprüfung jetzt selbst weg. Fertige Clips gehen nach 14 Tagen nach iCloud Drive („GTA6 Clips Archiv“, `storage.archive_dir`) und werden lokal per `brctl evict` freigegeben (iCloud-Plan mit genug Platz nötig).
+- 2-Stunden-Statusbericht in Telegram (nur Datenbank, keine KI-Kosten).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

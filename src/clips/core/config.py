@@ -40,6 +40,8 @@ class IngestCfg(_Strict):
     allow_youtube_download: bool = False
     # Ausnahmen von „kein YouTube-Download“, nur mit Andys ausdrücklicher Freigabe je Kampagne (scripts/youtube_live.py)
     youtube_campaign_exceptions: list[int] = Field(default_factory=list)
+    # Andy (18.11., abends): YouTube-Livestreams aller aktiven Kampagnen automatisch aufnehmen (Kampagne = Erlaubnis)
+    youtube_all_campaigns: bool = False
 
 
 class SignalsCfg(_Strict):
@@ -97,6 +99,8 @@ class CostsCfg(_Strict):
 
 class StorageCfg(_Strict):
     clip_retention_days: int = 14
+    # Fertige Clips nach Ablauf in die Cloud statt löschen (Andy, 18.11.); leer = löschen wie bisher
+    archive_dir: str = ""
     min_free_pct_pause: float = 8
     min_free_pct_prune: float = 15
 
