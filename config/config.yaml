@@ -16,7 +16,7 @@ signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, 
 # 18.11. nachmittags: Qualitätsschwelle wieder 70/60 (Andy). Chefredakteur nur ab Vorfilter 60 (spart ~40 % Sonnet),
 # bis 250 Aufrufe/Tag (≈ 5 $), passend zum Kostenlimit.
 editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 250,
-          campaign_min_score: 60, prefilter_min_score: 60 }
+          campaign_min_score: 60, prefilter_min_score: 45 }  # 45: Andy will mehr relevante Kandidaten (18.11. abends)
 gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15,
         campaign_auto_after: 10 }  # Kampagnen-Clips automatisch nach 10 Freigaben in Folge (Andy, 18.11.)
 render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], caption_styles: [a, b, c] }  # knackig (Andy, 18.11.)
