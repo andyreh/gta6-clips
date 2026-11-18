@@ -72,7 +72,12 @@ def gameplay_rect(regions: Regions | None) -> tuple[float, float, float, float]:
     return left, 0.0, 1.0 - left, 1.0
 
 
+FULL_CAM_AREA = 0.35  # Kamera füllt das Bild (IRL, Talk, Videoanruf): geteiltes Layout zeigt das Gesicht doppelt
+
+
 def choose_layout(recommended: str | None, regions: Regions | None, seed: int) -> str:
+    if regions and regions.facecam.found and regions.facecam.w * regions.facecam.h > FULL_CAM_AREA:
+        return "gameplay_crop"
     has_face = bool(regions and regions.facecam.found and regions.facecam.w > 0.05 and regions.facecam.h > 0.05)
     if recommended in LAYOUTS and (recommended != "split_facecam" or has_face):
         return recommended

@@ -37,6 +37,8 @@ def test_layout_choice_needs_facecam():
     none = layout.Regions(facecam=layout.Box(found=False, x=0, y=0, w=0, h=0), chat=layout.Box(found=False, x=0, y=0, w=0, h=0))
     assert layout.choose_layout("split_facecam", none, 1) != "split_facecam"
     assert layout.choose_layout("gameplay_crop", None, 1) == "gameplay_crop"
+    full = layout.Regions(facecam=layout.Box(found=True, x=0, y=0, w=0.9, h=0.9), chat=layout.Box(found=False, x=0, y=0, w=0, h=0))
+    assert layout.choose_layout("split_facecam", full, 1) == "gameplay_crop"  # nur Kamera: Mittelausschnitt
 
 
 def test_chat_cut_out_of_gameplay():

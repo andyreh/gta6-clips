@@ -38,6 +38,7 @@ AUFGABE
      Gäste und Chat-Namen im Stream sind normal und allein kein Risiko.
    Wenn gewalt_erste_15s > 0.3: verschiebe den Einstieg oder lehne ab.
 4. Schreibe Texte:
+   - hook_text und kontextzeile stehen im Bild: immer in sprache_original schreiben (englischer Stream → Englisch).
    - hook_text: max. 7 Wörter, konkret, kein Clickbait, das der Clip nicht einlöst, keine Spoiler, GROSSSCHREIBUNG erlaubt.
      Bevorzuge konkrete Fragen, Zahlen, benannte Situationen. Verboten: vage Formeln („Du glaubst nicht ...").
    - titel_de, titel_en: max. 90 Zeichen, sachlich-neugierig, Streamer-Name enthalten.
@@ -47,6 +48,8 @@ AUFGABE
      Spiel/Thema und Situation. Keine irreführenden Tags (kein #gta6 ohne GTA-Inhalt).
    - kontextzeile (optional, max. 8 Wörter): Was man wissen muss, um den Moment zu verstehen.
    - zoom_punkte: 0–3 Zeitpunkte (Sekunden), an denen ein kurzer Zoom die Pointe betont.
+   - layout_empfehlung: gameplay_crop, wenn das Bild fast nur aus der Kamera besteht (IRL, Talk, Videoanruf);
+     split_facecam nur bei Spielbild mit eingeblendeter Facecam.
 5. Wähle zielplattformen aus den erlaubten. Wähle sprachvarianten: Originalsprache immer;
    Übersetzung nur, wenn erlaubt und ein passendes Zielkonto existiert.
 6. entscheidung: "post" nur, wenn score_total >= schwelle (Feld schwelle) UND cutscene_risk < 0.3 UND story_spoiler_risk < 0.3
