@@ -127,6 +127,9 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
     signals = json.loads(cand["signals_json"] or "{}")
     peak_offset = round(cand["peak_t"] - cand["t_start"], 1) if cand["peak_t"] else None
 
+    any_dec = next(iter(allowed.values()))
+    brief = campaign_brief(conn, any_dec)
+
     try:
         if transcript:
             pf = llm.structured(
@@ -135,7 +138,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
                 content=[{"type": "text", "text": json.dumps({
                     "streamer": streamer["display_name"], "sprache_original": lang,
                     "transkript": [[w["s"], w["w"]] for w in transcript["words"]],
-                    "signale": signals, "spitze_bei_sekunde": peak_offset}, ensure_ascii=False)}],
+                    "signale": signals, "spitze_bei_sekunde": peak_offset, "kampagne": brief}, ensure_ascii=False)}],
             )
             conn.execute("UPDATE candidates SET prefilter_json = ? WHERE id = ?",
                          (pf.model_dump_json() if pf else None, cid))
@@ -146,7 +149,6 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
         if chief_calls_today(conn, cfg) >= cfg.editor.max_chief_calls_per_day:
             _set(conn, cid, "skipped_budget", "Tagesobergrenze Chefredakteur erreicht")
             return "skipped_budget"
-        any_dec = next(iter(allowed.values()))
         payload = {
             "streamer": streamer["display_name"], "credit_handle": streamer["credit_handle"],
             "quelle": {"plattform": stream["platform"], "stream_id": stream["platform_stream_id"], "kandidat_id": cid},
@@ -162,7 +164,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
                 "bezahlt": any_dec.rules.disclosure_required,
             },
             "zielkonten": [{"plattform": t, "sprache": l} for (t, l) in sorted(allowed)],
-            "kampagne": campaign_brief(conn, any_dec),
+            "kampagne": brief,
         }
         content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
         for label, b64 in cmedia.frames(cfg, video):
