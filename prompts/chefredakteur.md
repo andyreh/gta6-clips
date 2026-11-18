@@ -43,7 +43,7 @@ AUFGABE
      Bevorzuge konkrete Fragen, Zahlen, benannte Situationen. Verboten: vage Formeln („Du glaubst nicht ...").
    - titel_de, titel_en: max. 90 Zeichen, sachlich-neugierig, Streamer-Name enthalten.
    - beschreibung_de, beschreibung_en: 1–2 Sätze + Quellenzeile „Clip: @<handle> (<plattform>)".
-     Bei bezahlt = true beginnt die Beschreibung mit „Werbung | " bzw. „Ad | ".
+     Keine Werbekennzeichnung („Werbung |“, „Ad |“, #ad) in Titel oder Beschreibung – die setzt die Pipeline je Plattform.
    - hashtags: 3–5, Pflicht-Hashtags zuerst; bei GTA-Inhalten #gta6 #gtavi + 1–2 spezifische, sonst Streamer,
      Spiel/Thema und Situation. Keine irreführenden Tags (kein #gta6 ohne GTA-Inhalt).
    - kontextzeile (optional, max. 8 Wörter): Was man wissen muss, um den Moment zu verstehen.

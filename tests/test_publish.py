@@ -83,6 +83,10 @@ def test_texts_paid_and_required():
     # Plattform zeigt den Hinweis selbst (TikTok live, Instagram mit Facebook Login): Text bleibt sauber
     assert captions_text.description(chief, rules, "en", "@kaicenat", "Twitch", platform_label=True).startswith("Kai")
     assert captions_text.title(chief, "en", rules, platform_label=True) == "Kai launches"
+    # schreibt die Redaktion die Kennzeichnung selbst, wird sie entfernt (sonst doppelt bzw. trotz Schalter im Text)
+    chief_ad = dict(chief, beschreibung_en="Ad | Kai launches into orbit.", titel_en="Ad | Kai launches")
+    assert captions_text.description(chief_ad, rules, "en", "@k", "Twitch", platform_label=True).startswith("Kai")
+    assert captions_text.title(chief_ad, "en", rules).startswith("Ad | Kai")
 
 
 def test_platform_label_where_the_platform_shows_it(conn, cfg):

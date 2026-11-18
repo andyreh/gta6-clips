@@ -7,7 +7,12 @@ sonst „Werbung |“/„Ad |“ am Anfang. Der Hinweis im Bild bleibt in jedem 
 
 from __future__ import annotations
 
+import re
+
 from clips.rights.rules import Rules
+
+# Kennzeichnung setzt nur der Code (je Plattform); falls die Redaktion sie trotzdem schreibt, fliegt sie raus
+AD_PREFIX = re.compile(r"^\s*(?:werbung|anzeige|ad)\s*[|:–-]\s*", re.I)
 
 
 def hashtags(chief: dict, rules: Rules) -> list[str]:
@@ -26,7 +31,7 @@ def text_label(rules: Rules, platform_label: bool) -> bool:
 
 def description(chief: dict, rules: Rules, lang: str, streamer_handle: str, platform_name: str,
                 platform_label: bool = False) -> str:
-    base = (chief.get(f"beschreibung_{lang}") or "").strip()
+    base = AD_PREFIX.sub("", (chief.get(f"beschreibung_{lang}") or "").strip())
     source = f"Clip: {streamer_handle} ({platform_name})"
     if source.lower() not in base.lower():
         base = f"{base}\n{source}".strip()
@@ -40,7 +45,7 @@ def description(chief: dict, rules: Rules, lang: str, streamer_handle: str, plat
 
 
 def title(chief: dict, lang: str, rules: Rules, limit: int = 90, platform_label: bool = False) -> str:
-    t = (chief.get(f"titel_{lang}") or chief.get("hook_text") or "").strip()
+    t = AD_PREFIX.sub("", (chief.get(f"titel_{lang}") or chief.get("hook_text") or "").strip())
     if text_label(rules, platform_label):
         t = ("Werbung | " if lang == "de" else "Ad | ") + t
     return t[:limit]
