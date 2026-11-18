@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -27,6 +28,9 @@ from clips.ingest import media
 from clips.ingest.inbox import TRANSCRIPT_SCAN_JOB, add_candidate
 from clips.signals import asr
 
+log = logging.getLogger(__name__)
+LIVE_SCAN_JOB = "live.transcript_scan"
+LIVE_EVERY_S, LIVE_LAG_S, LIVE_MIN_S, LIVE_MAX_BACK_S = 600, 90, 300, 1800
 CHUNK_S = 600  # 10 min 16-kHz-Mono-WAV ≈ 19 MB, unter Groqs 25-MB-Grenze
 LINE_S = 6.0
 MIN_SCORE = 60
@@ -75,17 +79,18 @@ def _brief(conn: sqlite3.Connection, stream: sqlite3.Row) -> str | None:
 
 
 def scan(conn: sqlite3.Connection, cfg: Config, llm: LLM, stream_id: int, http: httpx.Client,
-         max_candidates: int = 30) -> list[int]:
+         max_candidates: int = 30, t_from: int | None = None, t_to: int | None = None) -> list[int]:
+    """Ganze Footage-Datei oder (Live-Mitschnitt) nur das Fenster t_from..t_to."""
     stream = conn.execute("SELECT * FROM streams WHERE id = ?", (stream_id,)).fetchone()
     streamer = conn.execute("SELECT * FROM streamers WHERE id = ?", (stream["streamer_id"],)).fetchone()
     lang = streamer["language"] if streamer["language"] in ("de", "en") else None
     start = int(parse_iso(stream["started_at"]).timestamp())
-    end = int(parse_iso(stream["ended_at"]).timestamp())
+    end = t_to if t_to is not None else int(parse_iso(stream["ended_at"]).timestamp())
     buffer = Path(stream["buffer_dir"])
     work = cfg.data_path / "work" / "scan"
     brief = _brief(conn, stream)
     found: list[tuple[int, Moment]] = []
-    for t in range(start, end, CHUNK_S):
+    for t in range(t_from if t_from is not None else start, end, CHUNK_S):
         t1 = min(t + CHUNK_S, end)
         wav = media.extract_audio(cfg, buffer, datetime.fromtimestamp(t, UTC), datetime.fromtimestamp(t1, UTC),
                                   work / f"{stream_id}-{t}.wav")
@@ -132,4 +137,34 @@ def make_handlers(conn: sqlite3.Connection, cfg: Config, notify, http: httpx.Cli
             return
         await notify(f"Transkript-Scan fertig: {len(cands)} weitere Kandidaten, die Redaktion prüft sie jetzt.", [])
 
-    return {TRANSCRIPT_SCAN_JOB: handler}
+    async def live(payload: dict) -> None:
+        """Alle 10 min: neue Minuten jedes laufenden Mitschnitts transkribieren und nach Momenten durchsuchen
+        (Andy, 18.11.: Chat- und Lautstärke-Spitzen allein brachten bei Clix kaum Kandidaten)."""
+        jobs.ensure_scheduled(conn, LIVE_SCAN_JOB, utcnow() + timedelta(seconds=LIVE_EVERY_S))
+        if state["llm"] is None:
+            state["llm"] = LLM(conn, cfg)
+        until = int(utcnow().timestamp()) - LIVE_LAG_S
+        for st in conn.execute("SELECT id, started_at FROM streams WHERE ingest_mode = 'recorder' "
+                               "AND buffer_dir IS NOT NULL AND ended_at IS NULL").fetchall():
+            row = conn.execute("SELECT scanned_until FROM live_scans WHERE stream_id = ?", (st["id"],)).fetchone()
+            since = max(row["scanned_until"] if row else 0, until - LIVE_MAX_BACK_S,
+                        int(parse_iso(st["started_at"]).timestamp()))
+            if until - since < LIVE_MIN_S:
+                continue
+            try:
+                cands = await asyncio.to_thread(scan, conn, cfg, state["llm"], st["id"], http, 5, since, until)
+            except BudgetExceeded:
+                return
+            except Exception as exc:  # Lücke im Puffer o. Ä.: Fenster überspringen statt hängen
+                log.warning("Live-Scan Stream %s: %s", st["id"], exc)
+                cands = []
+            conn.execute("INSERT INTO live_scans (stream_id, scanned_until) VALUES (?, ?) "
+                         "ON CONFLICT(stream_id) DO UPDATE SET scanned_until = excluded.scanned_until", (st["id"], until))
+            if cands:
+                log.info("Live-Scan Stream %s: %d Kandidaten", st["id"], len(cands))
+
+    return {TRANSCRIPT_SCAN_JOB: handler, LIVE_SCAN_JOB: live}
+
+
+def schedule(conn: sqlite3.Connection) -> None:
+    jobs.ensure_scheduled(conn, LIVE_SCAN_JOB, utcnow() + timedelta(minutes=1))

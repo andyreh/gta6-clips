@@ -211,6 +211,10 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Kampagnen 14 (IShowSpeed) und 128 (TJR) auf `joined` (nicht aktiv → Rechte-Gate sperrt Ingest/Render/Post; per Telegram „Aktivieren“ wieder einschaltbar). Keine Meldungen mehr für Gaming-Kampagnen ohne GTA. Vorfilter und Chefredakteur verlangen auch bei Kampagnen GTA-6-Spielszenen (Just Chatting, IRL, andere Spiele → raus). Outreach/Radar ohne GTA V.
 - Kampagne 129 Clix (Pool 5.000 $, min. 400.000 Aufrufe je Video, #Clix, Name „Clix“ in Caption, keine Logos/KI/Negativdarstellung, Material ab 18.11.) aktiv, Mitschnitt läuft; Kampagne 124 (Tomo) und 127 (Dom, ab 19.11.) bleiben.
 
+### Release-Zeit und Live-Transkript-Scan (18.11., abends)
+- Gate verwarf alle Live-Kandidaten als „Aufnahme vor dem Release“ (release_at 19.11. 0 Uhr MEZ), obwohl GTA 6 ab 19.11. 0 Uhr Neuseeland offiziell läuft (Clix, Dom streamen seit Mittag in der GTA-VI-Kategorie). → `release_at: 2026-11-18T12:00+01:00`. Kein Leak-Material: offizielles Gameplay nach dem frühesten Start.
+- Clix brachte über Chat/Lautstärke kaum Kandidaten (6 in ~75 min). Neu: Job `live.transcript_scan` alle 10 min für jeden laufenden Mitschnitt (Groq + Haiku wie bei Footage, bis 5 Kandidaten je Fenster, höchstens 30 min zurück), Stand in `live_scans`. Kosten < 1 Cent je 10 min.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

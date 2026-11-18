@@ -98,6 +98,7 @@ async def run(cfg: Config) -> None:
         maintenance.schedule(conn, cfg)
         inbox.schedule(conn)
         public_policy.schedule(conn)
+        transcript_scan.schedule(conn)
         radar.schedule(conn, cfg)
         worker = asyncio.create_task(
             jobs.worker(
