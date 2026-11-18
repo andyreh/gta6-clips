@@ -219,6 +219,12 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Andy: „Ad“ nicht als erstes Wort, weil es dann in der Suche/Vorschau vorne steht. → Instagram/YouTube: „#ad“ bzw. „#Werbung“ am Ende der **ersten Zeile** der Beschreibung und am Ende des Titels, Titel so gekürzt, dass der Hinweis in den ersten 60 Zeichen bleibt (sichtbarer Bereich). TikTok weiter über den Plattform-Schalter. Rechtlich bleibt der Hinweis in der sichtbaren Vorschau; ganz ans Ende (hinter „mehr“) wäre nach UWG/MStV und den Kampagnenregeln („where viewers will notice“) zu versteckt.
 - Alle 6 Zernio-Konten verbunden (EN: TikTok/Instagram leonida.clips.en, YouTube leonida.clips.96; DE: TikTok leonida.clip.de, Instagram leonida.clips.de, YouTube leonida.clips.96_de). Tomo-Clips 5, 6, 8, 9 auf YouTube EN nachgeholt; IShowSpeed-Clips nicht (Kampagne pausiert).
 
+### Ssemble, Kommentar-Antworten (18.11., abends)
+- Vierte Börse **Ssemble Clip Rewards** (ssemble.com/clip-rewards, `liveCampaigns` in den Next.js-Daten; robots.txt erlaubt alles außer /api/ und /register). Eigene Ssemble-Kampagnen als Quelle `ssemble`, gespiegelte Whop-/Content-Rewards-Kampagnen unter `content_rewards` (gleiche ID, keine Doppelten). Bringt CR-Kampagnen, die nicht auf deren erster Seite stehen (z. B. LACY GTA VI Pool 12.500 $, BOBBY VAN RIPER GTA VI). Keine deutsche Kampagnen-Börse gefunden.
+- **Kommentar-Antworten** (Andy: Kommentare automatisch beantworten): Job `comments.reply` alle 10 min über die Zernio-Inbox, Haiku formuliert (Prompt `prompts/comment_reply.md`), max. 20 je Lauf / 150 je Tag, Telegram „💬 Kommentar beantwortet …“. Übersprungen: eigene Konten, schon beantwortete, Spam/Hass/Beleidigung/Streit. Kosten ~0,03 Cent je Antwort (Haiku, API – nicht über Andys Claude-Abo, die Pipeline läuft unabhängig vom Chat).
+- **Nicht gebaut:** Liken/Kommentieren fremder Videos zur Reichweitensteigerung – automatisierte Interaktion verstößt gegen die Regeln von TikTok/Instagram/YouTube und gegen die Kampagnenregeln („manipulated engagement … one strike and you're out“).
+- Duldung ohne Zusage: keine belastbaren Quellen (Foren/Blogs widersprüchlich, Clip-Funktion ≠ Repost-Erlaubnis). Weiter nur Kampagnen, Zusagen und öffentlich erklärte Erlaubnis (public_statement, Andy bestätigt).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

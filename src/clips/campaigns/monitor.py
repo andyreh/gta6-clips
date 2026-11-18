@@ -17,7 +17,7 @@ from datetime import timedelta
 
 import httpx
 
-from clips.campaigns.sources import Listing, clyper, content_rewards, http_client, vyro
+from clips.campaigns.sources import Listing, clyper, content_rewards, http_client, ssemble, vyro
 from clips.core import jobs
 from clips.core.audit import audit
 from clips.core.db import iso, utcnow
@@ -29,7 +29,8 @@ INTERVAL = timedelta(minutes=30)
 KEYWORDS = re.compile(r"\b(gta\s*(?:6|vi)|grand\s+theft\s+auto|gta)\b", re.I)  # nur GTA (Andy, 18.11.: Fokus allein auf GTA 6)
 
 Notify = Callable[[str, list[tuple[str, str]]], Awaitable[None]]
-SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch, vyro.SOURCE: vyro.fetch}
+SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch, vyro.SOURCE: vyro.fetch,
+           ssemble.SOURCE: ssemble.fetch}
 
 
 # ---------------------------------------------------------------- Treffer

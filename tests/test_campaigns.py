@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx
 
 from clips.campaigns import monitor
-from clips.campaigns.sources import clyper, content_rewards, http_client, vyro
+from clips.campaigns.sources import clyper, content_rewards, http_client, ssemble, vyro
 from clips.core import jobs
 from clips.core.telegram import handle_callback
 from clips.rights import registry
@@ -88,6 +88,19 @@ def test_parse_vyro_initial_page():
     assert c.url == "https://vyro.com/campaigns/gta-6-launch-ab12" and c.brand == "Rockstar Fans"
     assert c.rate_per_1k_usd == 2.5 and c.budget_left_usd == 6000 and c.platforms == ["tiktok", "youtube"]
     assert c.raw["disclosure"] == ["#ad"]
+
+
+def test_parse_ssemble_own_and_mirrored():
+    own = {"source": "ssemble", "externalId": "ssemble-1", "status": "active", "title": "Bobby GTA VI Clipping | $$1 CPM",
+           "creatorName": "Bobby", "pricePerViewCents": 100, "totalBudgetCents": 10000, "budgetSpentCents": 705,
+           "socialPlatforms": ["tiktok", "youtube"]}
+    mirror = {"source": "whop", "externalId": "a5c6", "status": "active", "title": "$$12,500 LACY GTA VI Marathon Pool",
+              "brand": "Reach", "campaignType": "pool", "totalBudgetCents": 1250000, "budgetSpentCents": 0}
+    page = flight_page('7:["$","$L24",null,{"liveCampaigns":' + json.dumps([own, mirror, dict(own, status="ended", externalId="x")]) + '}]\n')
+    got = {c.external_id: c for c in ssemble.parse(page)}
+    assert set(got) == {"ssemble-1", "a5c6"}
+    assert got["ssemble-1"].rate_per_1k_usd == 1.0 and got["ssemble-1"].budget_left_usd == 92.95
+    assert got["a5c6"].source == "content_rewards" and got["a5c6"].pool_usd == 12500 and "/c/campaigns/a5c6" in got["a5c6"].url
 
 
 def test_keyword_matching_word_boundaries():

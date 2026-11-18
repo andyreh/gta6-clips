@@ -16,6 +16,7 @@ from clips.discovery import run as discovery
 from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
 from clips.gate import jobs as gate_jobs
+from clips.publish import comments
 from clips.publish import jobs as publish_jobs
 from clips.carousel import publish as carousel_publish
 from clips.carousel import review as carousel_review
@@ -90,6 +91,7 @@ async def run(cfg: Config) -> None:
             **public_policy.make_handlers(conn, cfg, send, http),
             **radar.make_handlers(conn, cfg, send, http, carousel_to_review),
             **reminders.make_handlers(send),
+            **comments.make_handlers(conn, cfg, send, http),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)
@@ -99,6 +101,7 @@ async def run(cfg: Config) -> None:
         inbox.schedule(conn)
         public_policy.schedule(conn)
         transcript_scan.schedule(conn)
+        comments.schedule(conn)
         radar.schedule(conn, cfg)
         worker = asyncio.create_task(
             jobs.worker(
