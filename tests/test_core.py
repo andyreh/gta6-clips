@@ -164,5 +164,12 @@ def test_cli_has_all_command_groups():
     from clips.cli import app
 
     out = CliRunner().invoke(app, ["--help"]).output
-    for group in ("rights", "campaigns", "twitch", "ingest", "service", "accounts", "discovery"):
+    for group in ("rights", "campaigns", "twitch", "ingest", "service", "accounts", "discovery", "carousel"):
         assert group in out, group
+
+
+def test_carousel_decision_once(conn):
+    conn.execute("INSERT INTO carousels (slug, lang, dir, caption, created_at) VALUES ('launch','de','/x','c','2026-11-18T00:00:00Z')")
+    assert "freigegeben" in handle_callback(conn, "approve:carousel:1")
+    assert "schon entschieden" in handle_callback(conn, "reject:carousel:1")
+    assert "nicht gefunden" in handle_callback(conn, "approve:carousel:9")

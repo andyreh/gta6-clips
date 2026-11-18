@@ -375,6 +375,36 @@ def ingest_scan(stream_id: int = typer.Argument(..., help="Quelle (streams.id)")
     typer.echo(f"Transkript-Scan für Quelle #{stream_id} eingereiht.")
 
 
+# ---------------------------------------------------------------- Bild-Karussells
+
+carousel_app = typer.Typer(no_args_is_help=True, help="Bild-Karussells (Kanalvorstellung) erzeugen und freigeben")
+app.add_typer(carousel_app, name="carousel")
+
+
+@carousel_app.command("make")
+def carousel_make(
+    slug: str = typer.Option("launch", help="Kurzname, z. B. launch"),
+    lang: list[str] = typer.Option(["de", "en"], help="Sprachen"),
+    send: bool = typer.Option(True, help="Gleich per Telegram zur Freigabe schicken"),
+) -> None:
+    """Karussell rendern (5 Bilder, nahtloses Panorama) und zur Freigabe an Telegram schicken."""
+    import asyncio
+
+    from clips.carousel import review
+    from clips.core.config import secret
+
+    cfg, conn = _ctx()
+    for code in lang:
+        try:
+            cid = review.create(conn, cfg, slug, code)
+        except Exception as exc:
+            _fail(exc)
+        typer.echo(f"Karussell #{cid} ({code}) unter {cfg.data_path / 'carousels' / f'{slug}-{code}'}")
+        if send:
+            asyncio.run(review.send(conn, secret("TELEGRAM_BOT_TOKEN"), int(secret("TELEGRAM_CHAT_ID")), cid))
+            typer.echo("  per Telegram zur Freigabe geschickt.")
+
+
 # ---------------------------------------------------------------- Autostart (launchd)
 
 service_app = typer.Typer(no_args_is_help=True, help="Autostart auf dem Mac (launchd)")

@@ -95,6 +95,10 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
             note = "" if flags.posting_allowed(conn) else " Posten ist gerade angehalten (/stop oder /pause)."
             return f"Clip #{item_id}: freigegeben, wird nach Plan gepostet.{note}"
         return f"Clip #{item_id}: abgelehnt."
+    if kind == "carousel" and action in ("approve", "reject"):
+        from clips.carousel.review import decide  # spät: review importiert telegram.keyboard
+
+        return decide(conn, item_id, action)
     if kind == "camp" and action in ("join", "ignore", "activate", "discard"):
         row = conn.execute("SELECT * FROM campaigns WHERE id = ?", (item_id,)).fetchone()
         if row is None:

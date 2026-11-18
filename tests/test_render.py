@@ -62,3 +62,15 @@ def test_render_candidate_end_to_end(conn, cfg, ff, tmp_path):
     assert clip["language"] == "de" and clip["layout"] != "split_facecam"
     assert conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (render_jobs.GATE_JOB,)).fetchone()
     assert "@bob · Twitch" in (cfg.data_path / "clips").rglob("*.ass").__next__().read_text()
+
+
+def test_carousel_scene_and_texts():
+    import xml.etree.ElementTree as ET
+
+    from clips.carousel import render as carousel
+
+    ET.fromstring(carousel.scene_svg())  # gültiges SVG
+    page = carousel.page_html(carousel.TEXTS["de"], "<svg/>", "AAAA")
+    assert "NOCH" in page and "Fan-Kanal" in page and "Credit für jeden Streamer" in page
+    for t in carousel.TEXTS.values():
+        assert "#gta6" in t.caption and "Rockstar" in t.caption
