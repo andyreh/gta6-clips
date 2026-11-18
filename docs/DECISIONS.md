@@ -238,6 +238,10 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Titelbild = stärkster Moment (Spitze des Kandidaten) statt erstes Bild: TikTok `video_cover_timestamp_ms`, Instagram `thumbOffset`.
 - Kampagne 303 YourRAGE GTA 6 Pool (5.000 $, twitch:yourragegaming) von Andy gefunden, als Entwurf vorbereitet; die Content-Rewards-Quelle liest nur die erste (Trend-)Seite, daher verpasst.
 
+### Vorfilter mit Stream-Kategorie, Kampagnen-Gruppen (18.11., abends)
+- Vorfilter verwarf fast alles mit „kein GTA-6-Element im Transkript“ (sieht keine Bilder). Neu: er bekommt die Twitch/Kick-Kategorie; „Grand Theft Auto VI“ gilt als GTA-6-Gameplay, auch ohne Nennung im Text. Verworfen nur noch klar Nicht-Spiel (Pause, Giveaway, Just Chatting über anderes) oder anderes Spiel. Bildprüfung bleibt beim Chefredakteur.
+- Content Rewards zeigt öffentlich nur eine Seite (Sortier-/Seitenparameter wirkungslos). Neu: Detailseiten der GTA-Kampagnen und der beigetretenen werden gelesen (max. 6 je Lauf), ihre `group.campaignIds` liefern verwandte Kampagnen (max. 10 neue Detailseiten je Lauf).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

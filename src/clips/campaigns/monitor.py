@@ -201,11 +201,47 @@ def _should_alert(listing: Listing, row: sqlite3.Row, old: sqlite3.Row | None) -
     return row["notified_at"] is None
 
 
+GROUP_SEEDS, GROUP_FETCH_MAX = 6, 10
+
+
+def expand_groups(conn: sqlite3.Connection, client: httpx.Client, results: dict[str, list[Listing]]) -> list[Listing]:
+    """Content Rewards zeigt öffentlich nur eine Seite. Detailseiten nennen aber die Kampagnen derselben Gruppe; so
+    finden wir weitere GTA-Kampagnen (z. B. YourRAGE, von Andy am 18.11. von Hand gefunden). Schonend: wenige Seiten je Lauf."""
+    known = {r[0] for r in conn.execute("SELECT external_id FROM campaigns WHERE source = 'content_rewards'")}
+    seen = {l.external_id for ls in results.values() for l in ls if l.source == content_rewards.SOURCE}
+    seeds = [l.external_id for ls in results.values() for l in ls
+             if l.source == content_rewards.SOURCE and KEYWORDS.search(l.title)]
+    seeds += [r[0] for r in conn.execute(
+        "SELECT external_id FROM campaigns WHERE source = 'content_rewards' AND status IN ('joined','active') "
+        "ORDER BY last_checked_at")]
+    found, todo, fetched = [], [], 0
+    for cid in dict.fromkeys(seeds):
+        if fetched >= GROUP_SEEDS:
+            break
+        try:
+            _, related = content_rewards.fetch_detail(client, cid)
+        except Exception:
+            continue
+        fetched += 1
+        todo += [r for r in related if r not in known and r not in seen and r not in todo]
+    for cid in todo[:GROUP_FETCH_MAX]:
+        try:
+            listing, _ = content_rewards.fetch_detail(client, cid)
+        except Exception:
+            continue
+        if listing:
+            found.append(listing)
+    return found
+
+
 async def poll(conn: sqlite3.Connection, notify: Notify, client: httpx.Client | None = None) -> dict[str, int]:
     own = client is None
     client = client or http_client()
     try:
         results, errors = await asyncio.to_thread(fetch_all, client)
+        extra = await asyncio.to_thread(expand_groups, conn, client, results)
+        if extra:
+            results.setdefault("content_rewards_gruppen", []).extend(extra)
     finally:
         if own:
             client.close()

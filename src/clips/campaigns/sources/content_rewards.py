@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+
 import httpx
 
 from clips.campaigns.sources import Listing
@@ -39,6 +42,28 @@ def parse(html: str) -> list[Listing]:
             )},
         )
     return list(seen.values())
+
+
+def parse_detail(html: str, cid: str) -> tuple[Listing | None, list[str]]:
+    """Detailseite: die Kampagne selbst und die IDs der Kampagnen derselben Gruppe (Reach bündelt so GTA-Kampagnen)."""
+    t = flight_text(html)
+    group = re.search(r'"campaignIds":\[([^\]]*)\]', t)
+    related = re.findall(r'"([0-9a-f-]{36})"', group.group(1)) if group else []
+    name = re.search(r'"name":"((?:[^"\\]|\\.)+)","organization"', t)
+    if not name:
+        return None, related
+    desc = re.search(r'"description":"((?:[^"\\]|\\.)*)","feeSchedule"', t)
+    kind = re.search(r'"type":"(pool|cpm|flat)"', t)
+    return Listing(source=SOURCE, external_id=cid, title=unescape_dollar(json.loads(f'"{name.group(1)}"')),
+                   url=DETAIL_URL.format(id=cid),
+                   description=unescape_dollar(json.loads(f'"{desc.group(1)}"')) if desc else "",
+                   pay_model=kind.group(1) if kind else None), related
+
+
+def fetch_detail(client: httpx.Client, cid: str) -> tuple[Listing | None, list[str]]:
+    resp = client.get(DETAIL_URL.format(id=cid))
+    resp.raise_for_status()
+    return parse_detail(resp.text, cid)
 
 
 def fetch(client: httpx.Client) -> list[Listing]:

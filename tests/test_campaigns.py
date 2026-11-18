@@ -103,6 +103,15 @@ def test_parse_ssemble_own_and_mirrored():
     assert got["a5c6"].source == "content_rewards" and got["a5c6"].pool_usd == 12500 and "/c/campaigns/a5c6" in got["a5c6"].url
 
 
+def test_content_rewards_detail_and_group():
+    payload = ('5:{"description":"Get paid to clip YourRAGE","feeSchedule":"standard","id":"be9b","group":{"campaignIds":'
+               '["a5c6aaaa-cd53-4b81-9305-4a2d1696872a","be9b123e-ea47-4305-b6c5-af81f503b247"]},'
+               '"name":"YourRAGE $$5,000 GTA 6 Pool Campaign","organization":{},"type":"pool"}\n')
+    listing, related = content_rewards.parse_detail(flight_page(payload), "be9b123e-ea47-4305-b6c5-af81f503b247")
+    assert listing.title == "YourRAGE $5,000 GTA 6 Pool Campaign" and listing.pay_model == "pool"
+    assert listing.description == "Get paid to clip YourRAGE" and len(related) == 2
+
+
 def test_keyword_matching_word_boundaries():
     l = content_rewards.Listing
     assert monitor.match_reason(l(source="x", external_id="1", title="GTA 6 Clipping", url=""), {})

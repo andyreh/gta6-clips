@@ -143,6 +143,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
                 schema=PREFILTER_SCHEMA, out=Prefilter, effort="low", max_tokens=1500,
                 content=[{"type": "text", "text": json.dumps({
                     "streamer": streamer["display_name"], "sprache_original": lang,
+                    "kategorie": stream["game"] or ("Kampagnen-Footage" if brief else None),
                     "transkript": [[w["s"], w["w"]] for w in transcript["words"]],
                     "signale": signals, "spitze_bei_sekunde": peak_offset, "kampagne": brief}, ensure_ascii=False)}],
             )
