@@ -67,6 +67,10 @@ def plan(conn: sqlite3.Connection, cfg: Config, clip_id: int, now: datetime | No
         desc = captions_text.description(chief, rules, lang, rules.credit_text or streamer["credit_handle"] or
                                          f"@{streamer['login']}", stream["platform"].title(), label)
         slot = pacing.next_slot(conn, cfg, account, now)
+        camp = conn.execute("SELECT c.starts_at FROM campaigns c JOIN permissions p ON p.campaign_id = c.id "
+                            "WHERE p.id = ?", (dec.permission_id,)).fetchone()
+        if camp and camp["starts_at"] and parse_iso(camp["starts_at"]) > slot:
+            slot = parse_iso(camp["starts_at"])  # Kampagne noch nicht offen: erst ab Start posten (z. B. RUCKUS)
         pid = conn.execute(
             "INSERT INTO posts (clip_id, account_id, platform, title, description, hashtags, is_paid, scheduled_at, "
             "status, idempotency_key, live) VALUES (?,?,?,?,?,?,?,?,'scheduled',?,?)",
