@@ -38,6 +38,8 @@ class IngestCfg(_Strict):
     max_parallel: int = 3
     reserved_direct_slots: int = 1
     allow_youtube_download: bool = False
+    # Ausnahmen von „kein YouTube-Download“, nur mit Andys ausdrücklicher Freigabe je Kampagne (scripts/youtube_live.py)
+    youtube_campaign_exceptions: list[int] = Field(default_factory=list)
 
 
 class SignalsCfg(_Strict):

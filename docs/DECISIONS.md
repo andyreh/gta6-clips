@@ -167,10 +167,14 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Folge: Reddit bleibt außen vor, bis Andy Zugang beantragt und bekommt; dann als zweite Quelle für den Themenradar.
 
 ### Themenradar (18.11.)
-- Andy: „baue den Themenradar ein“. Quelle: Twitch Helix „Get Clips“ (`game_id`, `started_at` = jetzt − 24 h, nach Aufrufen sortiert; offizielle API, vorhandene Zugangsdaten). Vor dem Release zusätzlich GTA V. Nur DE/EN, ab 200 Aufrufen, Titel mit Spoiler-/Story-/Leak-Wörtern fliegen raus.
-- Täglich 16 Uhr (`radar.report_hour`): Haiku fasst bis zu 3 Themen zusammen und schreibt ein Trend-Karussell „Die meistgesehenen GTA-Momente heute“ (Platz 1–8 als „Streamer: Moment“) je Sprache mit verbundenem Konto; Längen werden im Code begrenzt. Telegram: Themen, „oben dabei, aber noch nicht angefragt“ (ohne Register, ohne Kontaktlisten), Karussell mit Freigabe-Knopf; Posten wie beim Launch-Karussell (gleiche Sprache, Ruhezeiten, TikTok-Musik).
-- Rechte: nur Text (Name, sinngemäßer Moment, Aufrufe) auf eigener Grafik, kein Footage → kein Eintrag im Rechte-Register nötig. Prompt verbietet erfundene Spielinhalte und Beleidigungen aus Titeln.
-- Sofort ausführen: `./clips carousel radar`. Erster Lauf 18.11.: 22 Clips, Karussell #3 (EN) zur Freigabe.
+- Andy: „baue den Themenradar ein“. Quellen (offizielle Twitch-API, vorhandene Zugangsdaten): Helix „Get Streams“ für die GTA-Kategorie (gerade live: Zuschauer gesamt, Kanäle, größte Streams gesamt und deutsch) und „Get Clips“ (meistgesehene Clips der letzten 24 h, DE/EN, ab 200 Aufrufen, ohne Spoiler-/Story-/Leak-Wörter). Vor dem Release zusätzlich GTA V.
+- Erster Lauf (Top-8-Clip-Titel als Karussell) war laut Andy inhaltlich sinnlos („carmen: DRIVERMELLA“). Neu: täglich 16 Uhr **drei Post-Ideen**, die für sich allein Sinn ergeben (Zahlen, Ranglisten mit Zuschauern, Community-Fragen); Telegram zeigt je Idee eine Vorschau mit Knopf „Bauen“, erst dann wird gerendert (`radar_ideas`, Job `radar.build`) und das Karussell kommt zur Freigabe. Sofort: `./clips carousel radar`.
+- Rechte: nur Text (Name, Zahlen, sinngemäßer Moment) auf eigener Grafik, kein Footage.
+
+### YouTube-Ausnahme Kampagne 124 (18.11.)
+- Kampagne 124 „TOMO GTA VI Clipping“ (Content Rewards, 2 $/1.000 Aufrufe, 1.000 $ Budget, EN): Tomo streamt auf YouTube. Andy (AskUserQuestion): „Ja, alle Tomo-Streams“ – Ausnahme von „kein YouTube-Download“ für Tomos Streams/Videos, solange die Kampagne aktiv ist. Eingetragen in `ingest.youtube_campaign_exceptions` und CLAUDE.md.
+- Weg: `scripts/youtube_live.py` (prüft vor jedem Stück Ausnahme-Liste und Kampagnenstatus) nimmt den Livestream mit streamlink in 15-Minuten-Stücken (1080p60, ca. 530 MB je Stück) auf und legt fertige Stücke in `data/inbox/kampagne-124/`; ab dort Eingang wie Kampagne 14 (Transkript-Scan, Redaktion, Gate, Freigabe).
+- streamlink springt bei YouTube nicht an den Streamanfang zurück (`--hls-live-restart` brachte Segment 1733 statt 0); das Nachladen der ersten Stunde per yt-dlp hat die Sicherheitsprüfung von Claude Code blockiert (Programm hätte erst geladen werden müssen) → erste Stunde fehlt.
 
 ---
 

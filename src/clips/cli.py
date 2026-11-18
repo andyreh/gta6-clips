@@ -406,37 +406,32 @@ def carousel_make(
 
 
 @carousel_app.command("radar")
-def carousel_radar(send: bool = typer.Option(True, help="Ergebnis per Telegram schicken (sonst nur ausgeben)")) -> None:
-    """Themenradar sofort ausführen: meistgesehene GTA-Clips → Themen + Trend-Karussell zur Freigabe."""
+def carousel_radar(send: bool = typer.Option(True, help="Vorschläge per Telegram schicken (sonst nur ausgeben)")) -> None:
+    """Themenradar sofort ausführen: drei Post-Ideen aus Twitch-Daten, Knopf „Bauen“ in Telegram (Pipeline baut)."""
     import asyncio
 
     import httpx
     from telegram import Bot
 
-    from clips.carousel import review
     from clips.core.config import secret
     from clips.discovery.twitch import TwitchClient
     from clips.editor.llm import LLM
+    from clips.core.telegram import keyboard
     from clips.radar import run as radar
 
     cfg, conn = _ctx()
     token, chat = secret("TELEGRAM_BOT_TOKEN"), secret("TELEGRAM_CHAT_ID")
 
     async def notify(text: str, buttons: list[tuple[str, str]]) -> None:
-        typer.echo(text)
+        typer.echo(text + "\n")
         if send:
             async with Bot(token) as bot:
-                await bot.send_message(chat_id=int(chat), text=text)
-
-    async def to_review(cid: int) -> None:
-        typer.echo(f"Karussell #{cid} gerendert.")
-        if send:
-            await review.send(conn, token, int(chat), cid)
+                await bot.send_message(chat_id=int(chat), text=text, reply_markup=keyboard(buttons))
 
     with httpx.Client(timeout=30) as http:
         twitch = TwitchClient(secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET"), http)
         try:
-            asyncio.run(radar.run(conn, cfg, twitch, LLM(conn, cfg), notify, to_review))
+            asyncio.run(radar.run(conn, cfg, twitch, LLM(conn, cfg), notify))
         except Exception as exc:
             _fail(exc)
 

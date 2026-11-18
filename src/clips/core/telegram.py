@@ -111,6 +111,10 @@ def handle_callback(conn: sqlite3.Connection, data: str) -> str:
         from clips.carousel.review import decide  # spät: review importiert telegram.keyboard
 
         return decide(conn, item_id, action)
+    if kind == "radar" and action == "build":
+        from clips.radar.run import choose  # spät: radar importiert carousel.review → telegram
+
+        return choose(conn, item_id)
     if kind == "camp" and action in ("join", "ignore", "activate", "discard"):
         row = conn.execute("SELECT * FROM campaigns WHERE id = ?", (item_id,)).fetchone()
         if row is None:

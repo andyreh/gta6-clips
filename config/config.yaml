@@ -8,7 +8,9 @@ data_dir: data
 # D2: von Andy ausdrücklich freigegeben (16.11. Kampagnen, 17.11. auch schriftliche Zusagen von Streamern).
 #     rights.check erlaubt recorder nur bei Erlaubnissen der Art campaign, direct_written, direct_oauth.
 #     reserved_direct_slots: so viele Mitschnitt-Plätze bleiben für Streamer mit direkter Zusage (Gleis B, DE) frei.
-ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, reserved_direct_slots: 1, allow_youtube_download: false }
+# YouTube-Ausnahme: Kampagne 124 (Tomo), Andy 18.11.: „Ja, alle Tomo-Streams“, solange die Kampagne aktiv ist.
+ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, reserved_direct_slots: 1, allow_youtube_download: false,
+          youtube_campaign_exceptions: [124] }
 signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15],
            chat_lag_s: 7, min_score: 1.5, zscore_window_s: 1200, min_history_s: 180, detect_delay_s: 90 }
 editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 100,

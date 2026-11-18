@@ -1,9 +1,11 @@
-"""Themenradar: meistgesehene GTA-Clips → Themen + Trend-Karussell (nur Text auf eigener Grafik)."""
+"""Themenradar: Twitch-Daten → drei Post-Ideen → Andy wählt per Knopf → Karussell zur Freigabe."""
 
 from datetime import UTC, datetime
 
 from clips.carousel import render
 from clips.core.db import iso
+from clips.core.telegram import handle_callback
+from clips.discovery import LiveStream
 from clips.editor.llm import LLM
 from clips.radar import run as radar
 
@@ -15,6 +17,11 @@ NOW = datetime(2026, 11, 20, 14, 0, tzinfo=UTC)  # nach dem Release: nur GTA VI
 def _clip(name, title, views, lang="en"):
     return {"broadcaster_name": name, "title": title, "view_count": views, "language": lang,
             "url": f"https://clips.twitch.tv/{name}"}
+
+
+def _stream(name, viewers, lang="en"):
+    return LiveStream(platform="twitch", stream_id=name, user_id=name, login=name.lower(), display_name=name,
+                      title="GTA 6", viewer_count=viewers, language=lang, started_at=NOW, game="Grand Theft Auto VI")
 
 
 class FakeTwitch:
@@ -32,13 +39,16 @@ class FakeTwitch:
                 _clip("Juan", "carro volando", 80_000, "es"), _clip("xQc", "police chase into the ocean", 200_000),
                 *[_clip(f"S{n}", f"moment {n}", 10_000 - n) for n in range(6)]]
 
+    def streams(self, **kw):
+        return [_stream("xQc", 85_000), _stream("Papaplatte", 40_000, "de"), _stream("Kai", 30_000)]
 
-SLIDES = {"kicker": "TOP 8", "gross": "TRENDS", "unterzeile": "auf Twitch", "intro_titel": "WAS HEUTE LIEF",
-          "intro_text": "Die meistgesehenen GTA-Clips der letzten 24 Stunden.", "liste1_titel": "PLATZ 1–4",
-          "liste1": ["xQc: Verfolgungsjagd ins Meer", "Papaplatte: Physik-Chaos am Strand", "S0: moment 0", "S1: moment 1"],
-          "liste2_titel": "PLATZ 5–8", "liste2": ["S2: moment 2", "S3: moment 3", "S4: moment 4",
-                                                 "S5: ein sehr sehr langer Eintrag, der nicht mehr aufs Bild passt"],
-          "caption": "Welcher Moment war euer Favorit?", "hashtags": ["#gta6", "gtavi", "#zu viel"]}
+
+SLIDES = {"kicker": "GERADE", "gross": "155K", "unterzeile": "schauen GTA 6 auf Twitch", "intro_titel": "DER HYPE IST ECHT",
+          "intro_text": "So viele Menschen schauen gerade GTA 6 auf Twitch.", "liste1_titel": "TOP STREAMS",
+          "liste1": ["xQc – 85.000", "Papaplatte – 40.000", "Kai – 30.000", ""],
+          "liste2_titel": "DEUTSCH", "liste2": ["Papaplatte – 40.000", "ein sehr sehr langer Eintrag, der nicht mehr aufs Bild passt"],
+          "caption": "Wen schaut ihr heute Abend?", "hashtags": ["#gta6", "gtavi", "#zu viel"]}
+IDEA = {"titel": "Live-Zuschauer", "warum": "155.000 Zuschauer gerade live", "de": SLIDES, "en": SLIDES}
 
 
 def test_collect_filters_spoilers_languages_and_duplicates(cfg):
@@ -54,16 +64,23 @@ def test_collect_filters_spoilers_languages_and_duplicates(cfg):
     assert "Grand Theft Auto V" in early.games
 
 
+def test_live_stats(cfg):
+    [g] = radar.live_stats(cfg, FakeTwitch(), NOW)
+    assert g["zuschauer_gesamt"] == 155_000 and g["kanaele"] == 3 and g["groesste"][0]["streamer"] == "xQc"
+    assert g["groesste_deutsch"] == [{"streamer": "Papaplatte", "zuschauer": 40_000}]
+
+
 def test_texts_fit_the_slides():
     t = radar.texts_for("en", radar.Slides(**SLIDES), NOW)
-    assert t.tag == "GTA VI · TRENDS Nov 20" and t.countdown_big == "TRENDS" and t.icons == ("▶", "★") and len(t.expect) == 4 and len(t.fair) == 4
-    assert all(len(x) <= radar.LIMITS["item"] for x in t.fair) and t.fair[3].endswith("…")
+    assert t.tag == "GTA VI · RADAR Nov 20" and t.countdown_big == "155K" and t.icons == ("▶", "★")
+    assert t.expect[3] == "" and len(t.fair) == 4 and t.fair[1].endswith("…")
+    assert all(len(x) <= radar.LIMITS["item"] for x in t.fair)
     assert t.caption.endswith("#gta6 #gtavi") and "not affiliated with Rockstar Games" in t.caption
     page = render.page_html(t, "<svg/>", "AAAA")
-    assert "Verfolgungsjagd" in page and "★" in page and "1 DAY" not in page
+    assert "85.000" in page and "★" in page and "1 DAY" not in page
 
 
-async def test_run_sends_topics_and_carousel_per_account_language(conn, cfg, monkeypatch):
+async def test_ideas_then_build_on_button(conn, cfg, monkeypatch):
     conn.execute("INSERT INTO accounts (platform, handle, language, zernio_account_id, status, warmup_started_at) "
                  "VALUES ('tiktok', 'leonida.clips.en', 'en', 'z1', 'active', ?)", (iso(NOW),))
     conn.execute("INSERT INTO outreach_candidates (platform, login, contacted_at) VALUES ('twitch', 'papaplatte', ?)",
@@ -71,6 +88,22 @@ async def test_run_sends_topics_and_carousel_per_account_language(conn, cfg, mon
     (cfg.data_path / "outreach").mkdir(parents=True, exist_ok=True)
     (cfg.data_path / "outreach" / "kontakte-2026-11-17.csv").write_text("kanal;geschaeftsmail\nS0;s0@x.de\n",
                                                                         encoding="utf-8")
+    msgs = []
+
+    async def notify(text, buttons):
+        msgs.append((text, buttons))
+
+    llm = LLM(conn, cfg, FakeClient([{"vorschlaege": [IDEA, dict(IDEA, titel="Zwei"), dict(IDEA, titel="Drei")]}]))
+    ids = await radar.run(conn, cfg, FakeTwitch(), llm, notify, NOW)
+    assert len(ids) == 3 and len(msgs) == 4
+    head = msgs[0][0]
+    assert "155k Zuschauer" in head and "xQc (210k)" in head and "Papaplatte" not in head and "S0" not in head
+    assert msgs[1][0].startswith("Idee 1: Live-Zuschauer") and msgs[1][1] == [("Bauen", f"build:radar:{ids[0]}")]
+    assert await radar.run(conn, cfg, FakeTwitch(), llm, notify, NOW) == []  # einmal pro Tag
+
+    assert "wird gebaut" in handle_callback(conn, f"build:radar:{ids[0]}")
+    assert "schon" in handle_callback(conn, f"build:radar:{ids[0]}")
+    assert conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (radar.BUILD_JOB,)).fetchone()
     created = []
 
     def fake_create(conn_, cfg_, slug, lang, texts=None, seed=19):
@@ -79,19 +112,11 @@ async def test_run_sends_topics_and_carousel_per_account_language(conn, cfg, mon
                              (slug, lang, "/tmp/x", texts.caption, iso(NOW))).lastrowid
 
     monkeypatch.setattr(radar.review, "create", fake_create)
-    msgs, sent = [], []
-
-    async def notify(text, buttons):
-        msgs.append(text)
+    sent = []
 
     async def send_carousel(cid):
         sent.append(cid)
 
-    reply = {"themen": [{"titel": "Polizei-Chaos", "warum": "3 der Top-5-Clips, 230k Aufrufe"}],
-             "karussell": {"de": SLIDES, "en": SLIDES}}
-    llm = LLM(conn, cfg, FakeClient([reply]))
-    ids = await radar.run(conn, cfg, FakeTwitch(), llm, notify, send_carousel, NOW)
-    assert ids == sent and created == [("radar-20261120", "en", "TRENDS")]  # nur EN-Konto verbunden
-    assert "Polizei-Chaos" in msgs[0] and "xQc (210k)" in msgs[0] and "Papaplatte" not in msgs[0]
-    assert "S0" not in msgs[0] and "S1" in msgs[0]  # S0 steht in der Kontaktliste
-    assert await radar.run(conn, cfg, FakeTwitch(), llm, notify, send_carousel, NOW) == []  # einmal pro Tag
+    out = await radar.build(conn, cfg, ids[0], send_carousel, notify, NOW)
+    assert out == sent and created == [(f"radar-{ids[0]}", "en", "155K")]  # nur EN-Konto verbunden
+    assert conn.execute("SELECT status FROM radar_ideas WHERE id = ?", (ids[0],)).fetchone()[0] == "built"
