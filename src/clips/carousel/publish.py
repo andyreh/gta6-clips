@@ -109,7 +109,12 @@ async def publish(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, carou
     if posted:
         conn.execute("UPDATE carousels SET status = 'posted', posted_at = ? WHERE id = ?", (iso(utcnow()), carousel_id))
     if not dry_run:
-        await notify(f"Karussell #{carousel_id} ({row['lang'].upper()}):\n" + "\n".join(results), [])
+        # Musik: TikTok wählt bei Fotoposts selbst einen Song (auto_add_music), einen bestimmten Titel kann die
+        # Schnittstelle nicht setzen; Instagram-Karussells bekommen per API gar keine Musik.
+        hint = ("\n\nMusik: TikTok hat automatisch einen Song gewählt. Den GTA-Song kannst du in der TikTok-App "
+                "unter „Musik bearbeiten“ tauschen, falls er für das Konto verfügbar ist. Instagram-Karussells "
+                "bekommen per Schnittstelle keine Musik.") if posted else ""
+        await notify(f"Karussell #{carousel_id} ({row['lang'].upper()}):\n" + "\n".join(results) + hint, [])
     return results
 
 

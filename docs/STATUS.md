@@ -23,7 +23,7 @@ Stand: Mi, 18.11.2026, 9 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 - 18.11. nachts: Twitch verbunden (dave_thompson96). Kampagne-14-Footage (IShowSpeed, 2:53 h) läuft durch die Pipeline; neuer Transkript-Scan liefert die Kandidaten, Schwelle für Kampagnen testweise 60.
 - 30 weitere Outreach-Entwürfe im Projektpostfach (große deutsche Kanäle), DM-Vorlagen (`docs/OUTREACH_VORLAGEN.md`), Vorschlag zum Lockern der Regeln (`docs/VORSCHLAG_REGELN.md`).
 - Bild-Karussell „Noch 1 Tag“ DE und EN in Telegram zur Freigabe.
-- 18.11. morgens: **Echtes Posten an** (Andys Freigabe). Heute: EN-Karussell 13:09, Clip 1 14:40/14:45, Clip 2 16:10/16:15 auf TikTok EN und Instagram EN. DE-Karussell übersprungen (kein DE-Konto). 140 Tests grün.
+- 18.11. morgens: **Echtes Posten an** (Andys Freigabe). Heute: EN-Karussell 13:09, Clip 1 13:40/13:45, Clip 2 14:15/14:20 auf TikTok EN und Instagram EN (Abstand jetzt 30 min). DE-Karussell übersprungen (kein DE-Konto). 140 Tests grün.
 
 ## Nicht geprüft
 - Erster echter Post über Zernio (heute 13:09 Karussell, ab 14:40 Clips).
@@ -39,7 +39,7 @@ Stand: Mi, 18.11.2026, 9 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 ## Blocker / Wartet auf Andy
 - **Zernio: DE-Konten (TikTok, Instagram) und beide YouTube-Kanäle nachverbinden** (je 6 $/Monat) – ohne DE-Konten keine Clips deutscher Streamer.
 - Instagram EN: Anzeigename „GTA VI Clips“ → „Leonida Clips“ (Markenrecht); nach Facebook-Freischaltung über Facebook Login neu verbinden.
-- **Content Rewards: Clip-Links binnen 30 Minuten nach dem Posten einreichen** (Telegram erinnert, heute ab ca. 14:45 und 16:15).
+- **Content Rewards: Clip-Links binnen 30 Minuten nach dem Posten einreichen** (Telegram erinnert, heute ab ca. 13:45 und 14:20).
 - Regel-Vorschlag besprechen (`docs/VORSCHLAG_REGELN.md`).
 - Outreach-Karten abarbeiten, Zusagen als Screenshot schicken.
 - Autostart einrichten (`./clips service install`) – Freigabe offen.

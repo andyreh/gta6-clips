@@ -136,6 +136,12 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Karussell-Posting: Instagram-Karussell und TikTok-Fotopost über Zernio. Probelauf TikTok: „Account can publish now“; Instagram kennt keinen Zernio-Probelauf.
 - Tests erzwingen jetzt den Testbetrieb (`conftest.py`), unabhängig von `config.yaml`.
 
+### Takt, Musik, Posting-Anbieter (18.11., vormittags)
+- Andy: Mindestabstand zwischen zwei Posts auf demselben Konto **30 statt 90 Minuten** (Zufallsversatz 10 statt 20 min). Heutige Zeiten: Karussell 13:09, Clip 1 13:40/13:45, Clip 2 14:15/14:20. Der eigentliche Begrenzer ist jetzt der Anlauf (7 Tage höchstens 3 Posts pro Konto und Tag).
+- Musik bei Bild-Posts: TikTok-Fotoposts nur mit `auto_add_music` (TikTok wählt einen empfohlenen Song, nur bei Direktpost; einen bestimmten Titel kann die offizielle Schnittstelle nicht setzen, der Song lässt sich danach in der App ändern). Instagram-Karussells können per API keine Musik bekommen; lizenzierte Audios gibt es per API nur für Reels und nur bei Verbindung über Facebook Login. Eigene Musik in die Dateien zu mischen bleibt verboten (R4, keine Lizenzmusik). Offizielle GTA-Songs sind kommerzielle Titel; TikTok-Business-Konten sehen nur die Commercial Music Library.
+  Quellen: developers.tiktok.com/doc/content-posting-api-reference-photo-post, developers.facebook.com (IG User Media), changelog.zernio.com (auto music für TikTok-Bildposts).
+- Posting-Anbieter verglichen (Preise laut Anbieterseiten/Vergleichen, Stand Okt./Nov. 2026, nicht live getestet): Zernio 2 Konten frei, Konto 3–10 je 6 $/Monat (6 Konten = 24 $). Post for Me 10 $/Monat für 1.000 Posts, unbegrenzt Konten, kein Gratisplan (TikTok-Direktpost unbestätigt). Upload-Post Basic 16–24 $/Monat, unbegrenzt Posts, ein Profil verbindet je Plattform ein Konto (Gratisplan ohne TikTok). bundle.social: unbegrenzt Konten auf Bezahlplänen, Preise widersprüchlich. Entscheidung: in der Launch-Woche bei Zernio bleiben (geprüft und eingebaut); Wechsel lohnt erst bei deutlich mehr Konten.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

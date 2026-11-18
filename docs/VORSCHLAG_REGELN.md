@@ -1,6 +1,6 @@
 # Vorschlag: Regeln lockern für mehr Volumen (zur Besprechung)
 
-Stand 18.11.2026. Nichts davon ist umgesetzt. Du entscheidest Punkt für Punkt, ich baue danach.
+Stand 18.11.2026. Umgesetzt: Schwelle 60 für Kampagnen (Test), Postabstand 30 Minuten. Der Rest wartet auf deine Entscheidung.
 
 ## Kurzfassung
 
@@ -9,8 +9,8 @@ Stand 18.11.2026. Nichts davon ist umgesetzt. Du entscheidest Punkt für Punkt, 
 | 1 | Öffentliche Clip-Erlaubnis zählt als Zusage | hoch | gering | **ja** |
 | 2 | Mehr Kampagnen, auch ohne GTA | hoch | gering | **ja** |
 | 3 | Kampagnen-Clips ohne Freigabe posten (Auto-Modus) | mittel | gering | **ja**, nach den ersten 10 guten Clips |
-| 4 | Mehr Posts pro Tag | mittel | gering bis mittel | **ja**, stufenweise |
-| 5 | Redaktions-Schwelle 70 → 60 für Kampagnen | mittel | Qualität sinkt | testen |
+| 4 | Mehr Posts pro Tag (Abstand 30 min erledigt, Anlauf 3 → 5/Tag offen) | mittel | gering bis mittel | **ja**, stufenweise |
+| 5 | Redaktions-Schwelle 70 → 60 für Kampagnen | mittel | Qualität sinkt | läuft als Test |
 | 6 | Werbekennzeichnung über Plattform-Schalter statt Textpräfix | – | gering | **ja** |
 | 7 | Posten ohne Zusage, Löschen auf Beschwerde | sehr hoch | **hoch** | nein (siehe unten) |
 

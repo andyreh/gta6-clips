@@ -218,6 +218,7 @@ async def test_carousel_posts_only_to_same_language(conn, cfg, tmp_path):
     assert all(len(b["mediaItems"]) == 3 and b["mediaItems"][0]["type"] == "image" for b in posts)
     tt = next(b for b in posts if b["platforms"][0]["platform"] == "tiktok")["platforms"][0]["platformSpecificData"]
     assert tt["tiktokSettings"]["title"] == "1 day left 🌴" and tt["tiktokSettings"]["privacy_level"] == "PUBLIC_TO_EVERYONE"
+    assert tt["tiktokSettings"]["auto_add_music"] is True and "TikTok-App" in inbox.messages[-1][0]
     assert await cpub.publish(conn, live, zc, 2, inbox) == []  # nicht doppelt
 
 

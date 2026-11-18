@@ -15,7 +15,7 @@ editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min
           campaign_min_score: 60 }  # Kampagnen-Footage: Test ab 18.11., Andy prüft im Review-Modus jeden Clip
 gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15 }
 render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], caption_styles: [a, b, c] }  # knackig (Andy, 18.11.)
-pacing: { warmup_days: 7, start_per_day: 3, max_per_day: 8, min_gap_minutes: 90, jitter_minutes: 20,
+pacing: { warmup_days: 7, start_per_day: 3, max_per_day: 8, min_gap_minutes: 30, jitter_minutes: 10,  # 30 min: Andy, 18.11.
           instagram_max_per_day: 4 }
 costs: { daily_limit_eur: 3.0, usd_to_eur: 0.92 }   # D6; Kurs ist eine Annahme, bei Bedarf anpassen
 storage: { clip_retention_days: 14, min_free_pct_pause: 8, min_free_pct_prune: 15 }
