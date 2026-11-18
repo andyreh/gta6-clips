@@ -17,7 +17,7 @@ from clips.core.config import Config
 from clips.render.layout import Regions, facecam_rect, gameplay_rect, split_game_rect
 
 OUT_W, OUT_H = 1080, 1920
-WATERMARK_W, WATERMARK_Y = 460, 1480
+WATERMARK_H, WATERMARK_Y = 120, 1480  # feste Höhe: breite Banner (Bobby) und kompakte Logos (JShock) bleiben lesbar
 FACE_H = 730  # oberes Panel ≈ 38 %
 GAME_H = OUT_H - FACE_H
 
@@ -121,7 +121,7 @@ def render(cfg: Config, spec: RenderSpec) -> Path:
         args += ["-loop", "1", "-t", f"{dur:.3f}", "-i", str(spec.watermark)]
         # unten mittig über der App-Leiste, unter den Untertiteln; gut lesbar auf dem Handy
         graph = graph.replace("format=yuv420p[vout]", "format=yuv420p[vpre]") + (
-            f";[{idx}:v]scale={WATERMARK_W}:-1[wm];[vpre][wm]overlay=(W-w)/2:{WATERMARK_Y},format=yuv420p[vout]")
+            f";[{idx}:v]scale=-1:{WATERMARK_H}[wm];[vpre][wm]overlay=(W-w)/2:{WATERMARK_Y},format=yuv420p[vout]")
     graph += audio_graph
     if _has_videotoolbox(ff):
         venc = ["-c:v", "h264_videotoolbox", "-profile:v", "high", "-b:v", "8M", "-maxrate", "10M",
