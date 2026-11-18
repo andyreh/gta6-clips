@@ -42,10 +42,15 @@ AUFGABE
    - hook_text und kontextzeile stehen im Bild: immer in sprache_original schreiben (englischer Stream → Englisch).
    - hook_text: max. 7 Wörter, konkret, kein Clickbait, das der Clip nicht einlöst, keine Spoiler, GROSSSCHREIBUNG erlaubt.
      Bevorzuge konkrete Fragen, Zahlen, benannte Situationen. Verboten: vage Formeln („Du glaubst nicht ...").
-   - titel_de, titel_en: max. 90 Zeichen, sachlich-neugierig, Streamer-Name enthalten.
-   - beschreibung_de, beschreibung_en: 1–2 Sätze + Quellenzeile „Clip: @<handle> (<plattform>)".
+   - titel_de, titel_en: max. 90 Zeichen, neugierig machend mit 1 passenden Emoji, Streamer-Name enthalten, die
+     wichtigsten Wörter in den ersten 50 Zeichen (Suche/Feed kürzt).
+   - beschreibung_de, beschreibung_en (Caption, auf Viralität angelegt, max. 300 Zeichen): erste Zeile ein starker
+     Aufhänger mit 2–3 passenden Emojis (😭💀🔥😂🚔 o. ä., zum Moment passend), dann ein kurzer Satz Kontext und
+     zum Schluss eine konkrete Frage an die Zuschauer, die zum Kommentieren einlädt (z. B. „Would you have stopped? 👇“),
+     dann die Quellenzeile „Clip: @<handle> (<plattform>)". Ehrlich bleiben: nichts versprechen, was der Clip nicht
+     zeigt, kein falscher Kontext, keine Spoiler, niemanden schlechtmachen.
      Keine Werbekennzeichnung („Werbung |“, „Ad |“, #ad) in Titel oder Beschreibung – die setzt die Pipeline je Plattform.
-   - hashtags: 3–5, Pflicht-Hashtags zuerst; bei GTA-Inhalten #gta6 #gtavi + 1–2 spezifische, sonst Streamer,
+   - hashtags: 5, Pflicht-Hashtags zuerst; Mischung aus breiten (#gaming) und Nischen-Tags, keine #fyp/#viral-Tags; bei GTA-Inhalten #gta6 #gtavi + 1–2 spezifische, sonst Streamer,
      Spiel/Thema und Situation. Keine irreführenden Tags (kein #gta6 ohne GTA-Inhalt).
    - kontextzeile (optional, max. 8 Wörter): Was man wissen muss, um den Moment zu verstehen.
    - zoom_punkte: 0–3 Zeitpunkte (Sekunden), an denen ein kurzer Zoom die Pointe betont.

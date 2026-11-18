@@ -94,8 +94,20 @@ def platform_label(cfg: Config, platform: str, account: sqlite3.Row) -> bool:
     return platform == "instagram" and bool(account["paid_label_ok"])
 
 
+def cover_ms(conn: sqlite3.Connection, clip_id: int) -> int:
+    """Titelbild = der stärkste Moment (Spitze des Kandidaten) statt des ersten Bilds; mehr Klicks im Profil/Feed."""
+    row = conn.execute("SELECT c.duration, ca.peak_t, ca.t_start, ca.chief_json FROM clips c "
+                       "JOIN candidates ca ON ca.id = c.candidate_id WHERE c.id = ?", (clip_id,)).fetchone()
+    try:
+        start = json.loads(row["chief_json"])["_checked"]["start"]
+        ms = int((row["peak_t"] - row["t_start"] - start) * 1000)
+        return max(500, min(ms, int((row["duration"] or 1) * 1000) - 500))
+    except (TypeError, KeyError, ValueError):
+        return 1000
+
+
 def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: str,
-               tiktok_levels: list[str] | None = None) -> dict:
+               tiktok_levels: list[str] | None = None, cover: int | None = None) -> dict:
     tags = json.loads(post["hashtags"] or "[]")
     paid = bool(post["is_paid"])
     data: dict = {}
@@ -105,6 +117,8 @@ def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: 
     if post["platform"] == "tiktok":
         tt = {"allow_comment": True, "allow_duet": False, "allow_stitch": False,
               "content_preview_confirmed": True, "express_consent_given": True}
+        if cover is not None:
+            tt["video_cover_timestamp_ms"] = cover
         if cfg.publish.live:
             levels = tiktok_levels or ["PUBLIC_TO_EVERYONE"]
             tt["privacy_level"] = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else levels[0]
@@ -119,6 +133,8 @@ def build_body(cfg: Config, post: sqlite3.Row, account: sqlite3.Row, media_url: 
         body["tags"] = [t.lstrip("#") for t in tags]
     elif post["platform"] == "instagram":
         data["shareToFeed"] = True
+        if cover is not None:
+            data["thumbOffset"] = cover
         if paid and account["paid_label_ok"]:
             data["isPaidPartnership"] = True  # nur mit Facebook-Login-Verbindung, sonst lehnt Instagram ab
     body["platforms"] = [{"platform": post["platform"], "accountId": account["zernio_account_id"],
@@ -157,7 +173,7 @@ async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id:
             levels = zc.tiktok_privacy_levels(account["zernio_account_id"])
         except Exception:
             levels = None  # Zernios TikTok-for-Business-Verbindung: Videos ohnehin nur PUBLIC_TO_EVERYONE
-    body = build_body(cfg, post, account, _media_url(conn, zc, clip), levels)
+    body = build_body(cfg, post, account, _media_url(conn, zc, clip), levels, cover_ms(conn, clip["id"]))
     conn.execute("UPDATE posts SET status = 'sending' WHERE id = ?", (post_id,))
     try:
         code, resp = zc.create_post(body, post["idempotency_key"])

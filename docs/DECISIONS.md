@@ -233,6 +233,11 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Ein Post darf nur bei einer Kampagne eingereicht werden; bei mehreren gleichrangigen Erlaubnissen gewinnt die älteste. Aktiv genutzt: **Lacy → 220** (von Andy aktiviert), **Clix → 129** (niedrigere Schwelle 400.000 statt 500.000). 162 und 189 bleiben gespeichert, aber inaktiv; doppelte Entwürfe von 162 widerrufen.
 - Lacy (≈19.000 Zuschauer) und Clix werden live mitgeschnitten; X ist nicht verbunden.
 
+### Captions und Titelbild (18.11., abends)
+- Andy: mehr Emojis, mehr Engagement. Chefredakteur schreibt Captions jetzt als Aufhänger mit 2–3 passenden Emojis, kurzem Kontext und einer konkreten Frage an die Zuschauer (Kommentare); Titel mit 1 Emoji, wichtige Wörter in den ersten 50 Zeichen; 5 Hashtags (breit + Nische, keine #fyp/#viral). Ehrlichkeit bleibt Pflicht (kein Clickbait, kein falscher Kontext – Kampagnenregeln).
+- Titelbild = stärkster Moment (Spitze des Kandidaten) statt erstes Bild: TikTok `video_cover_timestamp_ms`, Instagram `thumbOffset`.
+- Kampagne 303 YourRAGE GTA 6 Pool (5.000 $, twitch:yourragegaming) von Andy gefunden, als Entwurf vorbereitet; die Content-Rewards-Quelle liest nur die erste (Trend-)Seite, daher verpasst.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

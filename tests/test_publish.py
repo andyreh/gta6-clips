@@ -103,8 +103,8 @@ def test_platform_label_where_the_platform_shows_it(conn, cfg):
     pid = conn.execute("INSERT INTO posts (account_id, platform, title, description, hashtags, is_paid, status, idempotency_key) "
                        "VALUES (?, 'tiktok', 't', 'x', '[]', 1, 'scheduled', 'k9')", (tt["id"],)).lastrowid
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
-    settings = publisher.build_body(live, post, tt, "u")["platforms"][0]["platformSpecificData"]["tiktokSettings"]
-    assert settings["commercialContentType"] == "brand_content"
+    settings = publisher.build_body(live, post, tt, "u", cover=3000)["platforms"][0]["platformSpecificData"]["tiktokSettings"]
+    assert settings["commercialContentType"] == "brand_content" and settings["video_cover_timestamp_ms"] == 3000
 
 
 def test_pacing_warmup_gap_and_quiet(conn, cfg):
