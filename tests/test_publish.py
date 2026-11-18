@@ -143,7 +143,7 @@ async def test_plan_send_and_link(conn, cfg, ff, tmp_path):
     assert body["publishNow"] is True and next(r[2] for r in rec if r[3])  # Idempotency-Key gesetzt
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (tt,)).fetchone()
     assert post["status"] == "posted" and post["url"].startswith("https://www.tiktok.com")
-    assert "Gepostet (Test" in inbox.messages[-1][0]
+    assert inbox.messages[-1][0].startswith("✅ GEPOSTET (Test: privat/Entwurf) auf ") and "Clip #" in inbox.messages[-1][0]
 
 
 async def test_stop_holds_and_revoke_cancels(conn, cfg, ff, tmp_path):
@@ -188,11 +188,18 @@ async def test_campaign_submission_with_deadline(conn, cfg, ff, tmp_path):
     sub = conn.execute("SELECT * FROM submissions WHERE post_id = ?", (pid,)).fetchone()
     assert sub and sub["status"] == "open" and sub["method"] == "manual"
     text, buttons = inbox.messages[-1]
+    assert text.startswith("✅ GEPOSTET") and "@tiktok-de" in text  # sichtbarer Hinweis: wo, welches Konto
     assert "Jetzt einreichen" in text and "contentrewards.com" in text and buttons == [("Eingereicht", f"submitted:sub:{sub['id']}")]
     assert conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (publisher.REMIND_JOB,)).fetchone()
     assert "erledigt" in handle_callback(conn, f"submitted:sub:{sub['id']}")
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
     assert post["is_paid"] == 1 and post["description"].startswith("Werbung | ")
+    # Einreichen geschlossen (Tomo, 18.11.): weiter posten, aber keine Einreichung
+    conn.execute("UPDATE campaigns SET submissions_open = 0 WHERE id = ?", (cid,))
+    conn.execute("DELETE FROM submissions WHERE post_id = ?", (pid,))
+    await publisher.after_published(conn, cfg, pid, inbox)
+    assert "Einreichen gerade nicht möglich" in inbox.messages[-1][0] and inbox.messages[-1][1] == []
+    assert conn.execute("SELECT 1 FROM submissions WHERE post_id = ?", (pid,)).fetchone() is None
 
 
 def test_sync_accounts_language_from_handle_and_profile(conn):
@@ -247,6 +254,7 @@ async def test_carousel_posts_only_to_same_language(conn, cfg, tmp_path):
     tt = next(b for b in posts if b["platforms"][0]["platform"] == "tiktok")["platforms"][0]["platformSpecificData"]
     assert tt["tiktokSettings"]["title"] == "1 day left 🌴" and tt["tiktokSettings"]["privacy_level"] == "PUBLIC_TO_EVERYONE"
     assert tt["tiktokSettings"]["auto_add_music"] is True and "automatisch gewählt" in inbox.messages[-1][0]
+    assert "✅ GEPOSTET auf TikTok EN" in inbox.messages[-1][0]
     assert await cpub.publish(conn, live, zc, 2, inbox) == []  # nicht doppelt
 
 

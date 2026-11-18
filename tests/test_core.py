@@ -132,10 +132,11 @@ def test_groq_min_billing():
 def test_budget_brake(conn, cfg):
     now = datetime(2026, 11, 20, 12, tzinfo=UTC)
     assert costs.may_spend(conn, cfg, "chief", now)
-    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=3.0 / cfg.costs.usd_to_eur, at=now)
+    limit = cfg.costs.daily_limit_eur
+    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=limit / cfg.costs.usd_to_eur, at=now)
     assert not costs.may_spend(conn, cfg, "chief", now)
     assert costs.may_spend(conn, cfg, "prefilter", now)
-    costs.record(conn, cfg, "claude-haiku-5-5", "prefilter", usd=2.0 / cfg.costs.usd_to_eur, at=now)
+    costs.record(conn, cfg, "claude-haiku-5-5", "prefilter", usd=(limit * 0.5 + 0.01) / cfg.costs.usd_to_eur, at=now)
     assert not costs.may_spend(conn, cfg, "prefilter", now)
     assert costs.may_spend(conn, cfg, "chief", now + timedelta(days=1))  # neuer Tag
 

@@ -377,6 +377,14 @@ def ingest_scan(stream_id: int = typer.Argument(..., help="Quelle (streams.id)")
 
 # ---------------------------------------------------------------- Bild-Karussells
 
+@campaigns_app.command("submissions")
+def campaigns_submissions(campaign_id: int, open_: bool = typer.Option(True, "--open/--closed")) -> None:
+    """Einreichen bei der Börse an/aus. Aus = weiter posten, aber keine Einreichungs-Aufforderung in Telegram."""
+    cfg, conn = _ctx()
+    conn.execute("UPDATE campaigns SET submissions_open = ? WHERE id = ?", (int(open_), campaign_id))
+    typer.echo(f"Kampagne #{campaign_id}: Einreichen {'an' if open_ else 'aus'}.")
+
+
 carousel_app = typer.Typer(no_args_is_help=True, help="Bild-Karussells (Kanalvorstellung) erzeugen und freigeben")
 app.add_typer(carousel_app, name="carousel")
 

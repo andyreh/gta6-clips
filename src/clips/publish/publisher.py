@@ -161,7 +161,7 @@ async def send(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_id:
             raise  # Job-Schleife wiederholt; der Idempotenzschlüssel verhindert Doppelposts
         conn.execute("UPDATE posts SET status = 'failed', error = ? WHERE id = ?", (str(exc)[:500], post_id))
         audit(conn, "publish", "publish.failed", f"post:{post_id}", "failed", str(exc)[:300])
-        await notify(f"Post #{post_id} ({post['platform']}) fehlgeschlagen: {exc}", [])
+        await notify(f"❌ NICHT GEPOSTET: Post #{post_id} ({post['platform']}) – {exc}", [])
         return "failed"
     return await _apply(conn, cfg, post_id, resp.get("post", resp), notify)
 
@@ -174,7 +174,7 @@ async def _apply(conn: sqlite3.Connection, cfg: Config, post_id: int, zpost: dic
     if status == "failed":
         err = plat.get("errorMessage") or "unbekannt"
         conn.execute("UPDATE posts SET status = 'failed', error = ? WHERE id = ?", (err[:500], post_id))
-        await notify(f"Post #{post_id} fehlgeschlagen: {err}", [])
+        await notify(f"❌ NICHT GEPOSTET: Post #{post_id} – {err}", [])
         return "failed"
     if status == "published":
         conn.execute("UPDATE posts SET status = 'posted', posted_at = ? WHERE id = ?",
@@ -194,11 +194,28 @@ async def resolve(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, post_
         return
     result = await _apply(conn, cfg, post_id, zc.get_post(post["zernio_post_id"]), notify) if attempt <= 15 else "gave_up"
     if result == "pending" and attempt >= 15:
-        await notify(f"Post #{post_id}: kein Link nach 30 Minuten – bitte in Zernio prüfen.", [])
+        await notify(f"⚠️ Post #{post_id}: kein Link nach 30 Minuten – bitte in Zernio prüfen.", [])
     elif result == "pending":
         conn.execute("DELETE FROM jobs WHERE kind = ? AND status = 'pending' AND payload LIKE ?",
                      (RESOLVE_JOB, f'%"post_id": {post_id},%'))
         jobs.enqueue(conn, RESOLVE_JOB, {"post_id": post_id, "attempt": attempt + 1}, run_at=utcnow() + timedelta(minutes=2))
+
+
+PLATFORM_NAMES = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube"}
+
+
+def posted_banner(conn: sqlite3.Connection, post: sqlite3.Row) -> str:
+    """Gut sichtbarer Kopf für Telegram (Andy, 18.11.): wo, auf welchem Konto, was, Link."""
+    acc = conn.execute("SELECT handle, language FROM accounts WHERE id = ?", (post["account_id"],)).fetchone()
+    clip = conn.execute(
+        "SELECT c.id, c.hook_text, st.display_name FROM clips c JOIN candidates ca ON ca.id = c.candidate_id "
+        "JOIN streams s ON s.id = ca.stream_id JOIN streamers st ON st.id = s.streamer_id WHERE c.id = ?",
+        (post["clip_id"],)).fetchone()
+    where = f"{PLATFORM_NAMES.get(post['platform'], post['platform'])} {acc['language'].upper()} (@{acc['handle']})" \
+        if acc else post["platform"]
+    what = f"Clip #{clip['id']} · {clip['display_name']} · „{clip['hook_text']}“" if clip else f"Post #{post['id']}"
+    test = "" if post["live"] else " (Test: privat/Entwurf)"
+    return f"✅ GEPOSTET{test} auf {where}\n{what}\n{post['url']}"
 
 
 async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, notify: Notify) -> None:
@@ -208,9 +225,13 @@ async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, n
                         (post["clip_id"],)).fetchone()
     mode = "" if post["live"] else " (Test: privat/Entwurf)"
     if not perm or perm["kind"] != "campaign" or not post["is_paid"]:
-        await notify(f"Gepostet{mode}: {post['platform']} · {post['url']}", [])
+        await notify(posted_banner(conn, post), [])
         return
     camp = conn.execute("SELECT * FROM campaigns WHERE id = ?", (perm["campaign_id"],)).fetchone()
+    if not camp["submissions_open"]:
+        await notify(f"{posted_banner(conn, post)}\n(Kampagne „{camp['title']}“: Einreichen gerade nicht möglich, "
+                     "daher keine Einreichung.)", [])
+        return
     deadline = camp["submit_deadline_minutes"] or 30
     posted = parse_iso(post["posted_at"]) if post["posted_at"] else utcnow()
     due = posted + timedelta(minutes=deadline)
@@ -220,7 +241,7 @@ async def after_published(conn: sqlite3.Connection, cfg: Config, post_id: int, n
                        (post_id, camp["id"], iso(due))).lastrowid
     local = due.astimezone(ZoneInfo(cfg.timezone))
     await notify(
-        f"Jetzt einreichen{mode}: {post['platform']} · {post['url']}\nKampagne: {camp['title']}\n{camp['url']}\n"
+        f"{posted_banner(conn, post)}\n\n⏱ Jetzt einreichen{mode} – Kampagne: {camp['title']}\n{camp['url']}\n"
         f"Frist: bis {local:%H:%M} Uhr ({deadline} min nach dem Posten)",
         [("Eingereicht", f"submitted:sub:{sid}")],
     )

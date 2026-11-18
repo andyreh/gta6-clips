@@ -151,6 +151,10 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
             if pf is None or not pf.keep:
                 _set(conn, cid, "rejected_prefilter", pf.reason if pf else "Vorfilter ohne gültige Antwort")
                 return "rejected_prefilter"
+            if pf.rough_score < cfg.editor.prefilter_min_score:
+                _set(conn, cid, "rejected_prefilter",
+                     f"Vorfilter-Schätzung {pf.rough_score} unter {cfg.editor.prefilter_min_score}: {pf.reason}")
+                return "rejected_prefilter"
 
         if chief_calls_today(conn, cfg) >= cfg.editor.max_chief_calls_per_day:
             _set(conn, cid, "skipped_budget", "Tagesobergrenze Chefredakteur erreicht")

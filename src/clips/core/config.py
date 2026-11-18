@@ -59,6 +59,8 @@ class EditorCfg(_Strict):
     min_score: int = 70
     campaign_min_score: int = 70
     max_chief_calls_per_day: int = 60
+    # Chefredakteur (Sonnet, ~2 Cent) nur ab dieser Vorfilter-Schätzung (Haiku). Am 18.11. kam kein Kandidat unter 60 durch.
+    prefilter_min_score: int = 0
 
 
 class GateCfg(_Strict):

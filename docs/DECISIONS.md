@@ -190,6 +190,17 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Neu: Erkennung je Szene (Stream + 5-Minuten-Fenster) auf dem Mittelbild des Clips. Andy: „Streamer und Bildschirm gleichzeitig gut sehen“ → mit Kamera-Einblendung **immer** geteiltes Bild (Vorschlag der Redaktion zählt nicht): oben Kamera, unten Bildschirm formatfüllend aus dem Bereich links/rechts/ober-/unterhalb der Kamera, ohne Chat. Andy hat diese Fassung (Luffy-Clip und Tomo-Clip 5 neu) als **Standard** abgenommen; eine Variante mit verkleinertem Bildschirm und unscharfem Rand ist verworfen. Kamera füllt das Bild → Hochkant-Ausschnitt aufs Gesicht zentriert. Keine Kamera → ganzes Bild auf unscharfem Hintergrund; kein zufälliger Mittelausschnitt mehr.
 - Clip 5 (noch nicht gepostet) neu gerendert. Geposteten Clips 2 (Luffy) und 3 (Tomo) bleiben vorerst online; Löschen und neu posten nur mit Andys Zusage.
 
+### Kosten, Effizienz, Post-Hinweis (18.11., nachmittags)
+- Andy: Claude-Limit „von 3 $ auf 6 $“ → `costs.daily_limit_eur: 5.5` (≈ 6 $ bei 0,92). Chefredakteur bis 250 Aufrufe/Tag (vorher 100; das Limit war um 14 Uhr erreicht, 7 Tomo-Kandidaten lagen deshalb und sind neu eingereiht).
+- Effizienz: 85 % der Kosten sind Chefredakteur-Aufrufe (Sonnet, ~0,019 $ je Kandidat). Am 18.11. kam kein Kandidat mit Vorfilter-Schätzung < 60 durch (alle 6 durchgekommenen: 62–82), 39 von ~94 Sonnet-Aufrufen lagen darunter → `editor.prefilter_min_score: 60` (Kandidat endet beim Vorfilter, ~40 % weniger Sonnet-Kosten).
+- Telegram: jeder Post kommt mit „✅ GEPOSTET auf <Plattform> <Sprache> (@Konto)“, Clip-Nummer, Streamer, Hook und Link; bei Kampagnen im selben Text die Einreichungsfrist. Fehler als „❌ NICHT GEPOSTET“.
+- Neuschnitte: Zernio kann Posts auf Instagram und TikTok nicht löschen („Unpublish … Not supported on Instagram, TikTok“, docs.zernio.com/posts/unpublish-post). Neu zugeschnittene Fassungen als eigene Clips (#7 Luffy, #8 Tomo) gepostet; die alten Posts löscht Andy in den Apps.
+- Aufnahme-Skript lief mit altem Programmstand und stoppte bei der neuen Einstellung (fail-closed) → neu gestartet, wenige Sekunden verloren.
+
+### Werbe-Label nur noch in der Caption; Tomo ohne Einreichung (18.11., nachmittags)
+- Andy: „bitte entferne das Ad-Label in den Videos, in der Caption reicht die Markierung.“ → kein „Werbung/Ad“ mehr im Bild (Renderer), die Gate-Prüfung „Werbekennzeichnung im Bild“ entfällt. Bezahlte Clips bleiben gekennzeichnet (R3): Instagram und YouTube mit „Werbung |“/„Ad |“ am Anfang von Titel und Caption, TikTok mit dem Plattform-Schalter „Bezahlte Partnerschaft“ (`commercialContentType: brand_content`).
+- Andy: „Für Tomo kann ich aktuell nicht mehr einreichen, aber wir posten trotzdem weiter.“ → `campaigns.submissions_open = 0` für Kampagne 124 (`./clips campaigns submissions 124 --closed`): Posts laufen weiter, Telegram zeigt nur „✅ GEPOSTET … Einreichen gerade nicht möglich“, keine Frist und keine Erinnerung. Offene Tomo-Einreichungen auf `not_possible`. Kampagne bleibt aktiv (Erlaubnis und YouTube-Ausnahme gelten weiter).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

@@ -79,8 +79,8 @@ def run_checks(conn: sqlite3.Connection, cfg: Config, clip: sqlite3.Row) -> list
     missing = []
     if rules.credit_required and "Credit" not in ass_text:
         missing.append("Quellenangabe")
-    if rules.disclosure_required and not re.search(r",Ad,,.*(Werbung|Ad)", ass_text):
-        missing.append("Werbekennzeichnung im Bild")
+    # Werbekennzeichnung: nicht mehr im Bild (Andy, 18.11.), sondern beim Posten in Caption/Plattform-Schalter
+    # (publisher.plan/build_body; siehe test_publish)
     out.append(Check("required_fields", "fail" if missing else "pass", ", ".join(missing)))
 
     # 4. Duplikat: gleicher Moment derselben Quelle schon als Clip

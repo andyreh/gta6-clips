@@ -66,7 +66,7 @@ def render_candidate(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM |
         rules = dec.rules
         credit = (rules.credit_text or streamer["credit_handle"] or f"@{streamer['login']}")
         credit = f"{credit} · {stream['platform'].title()}"
-        ad = ("Werbung" if lang == "de" else "Ad") if rules.disclosure_required else None
+        ad = None  # Andy (18.11.): kein Werbe-Label im Bild; gekennzeichnet wird in der Caption bzw. per Plattform-Schalter
         day = datetime.now(UTC).strftime("%Y-%m-%d")
         out = cfg.data_path / "clips" / day / f"c{cid}-{lang}.mp4"
         ass = out.with_suffix(".ass")

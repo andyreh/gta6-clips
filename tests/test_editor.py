@@ -167,3 +167,15 @@ def test_process_chief_reject(conn, cfg, ff, tmp_path):
     fc = FakeClient([decision(entscheidung="reject", begruendung="Cutscene")])
     assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), httpx.Client()) == "rejected_chief"
     assert "Cutscene" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]
+
+
+def test_prefilter_score_below_cutoff_skips_chief(conn, cfg, ff, tmp_path, monkeypatch):
+    cid = _candidate(conn, cfg, ff, tmp_path)
+    words = {"words": [{"w": w, "s": 1 + i * 0.4, "e": 1.3 + i * 0.4} for i, w in enumerate("na gut dann halt".split())]}
+    monkeypatch.setattr(pipeline.asr, "transcribe", lambda *a, **k: words)
+    assert cfg.editor.prefilter_min_score == 60
+    fc = FakeClient([{"keep": True, "rough_score": 45, "reason": "eher Gerede"}])
+    with httpx.Client() as http:
+        assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), http) == "rejected_prefilter"
+    assert len(fc.calls) == 1  # kein teurer Chefredakteur-Aufruf
+    assert "unter 60" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]

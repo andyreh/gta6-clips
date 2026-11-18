@@ -13,8 +13,10 @@ ingest: { allow_recorder: true, buffer_hours: 2, max_parallel: 3, reserved_direc
           youtube_campaign_exceptions: [124] }
 signals: { weights: { viewer_clips: 0.35, chat: 0.30, audio: 0.25, asr: 0.10 }, min_peak_gap_s: 45, window: [-30, 15],
            chat_lag_s: 7, min_score: 1.5, zscore_window_s: 1200, min_history_s: 180, detect_delay_s: 90 }
-editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 100,
-          campaign_min_score: 60 }  # 18.11. nachmittags: Andy will die Qualitätsschwelle wieder bei 70/60
+# 18.11. nachmittags: Qualitätsschwelle wieder 70/60 (Andy). Chefredakteur nur ab Vorfilter 60 (spart ~40 % Sonnet),
+# bis 250 Aufrufe/Tag (≈ 5 $), passend zum Kostenlimit.
+editor: { prefilter_model: claude-haiku-5-5, chief_model: claude-sonnet-5-5, min_score: 70, max_chief_calls_per_day: 250,
+          campaign_min_score: 60, prefilter_min_score: 60 }
 gate: { cutscene_max: 0.3, spoiler_max: 0.3, other_risk_max: 0.5, no_violence_first_s: 15,
         campaign_auto_after: 10 }  # Kampagnen-Clips automatisch nach 10 Freigaben in Folge (Andy, 18.11.)
 render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], caption_styles: [a, b, c] }  # knackig (Andy, 18.11.)
@@ -23,7 +25,7 @@ render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], capti
 # (Zernio: 15 Videos + 15 Fotoposts je 24 h bei Business-App-Konten). Zernio-Grenze 25 Posts/Stunde je Konto.
 pacing: { warmup_days: 7, start_per_day: 30, max_per_day: { tiktok: 15, youtube: 30, instagram: 30 }, default_max_per_day: 30,
           min_gap_minutes: 3, jitter_minutes: 1 }
-costs: { daily_limit_eur: 3.0, usd_to_eur: 0.92 }   # D6; Kurs ist eine Annahme, bei Bedarf anpassen
+costs: { daily_limit_eur: 5.5, usd_to_eur: 0.92 }   # D6; 18.11. Andy: Limit 6 $ (≈ 5,50 €); Kurs ist eine Annahme
 storage: { clip_retention_days: 14, min_free_pct_pause: 8, min_free_pct_prune: 15 }
 transcription: { provider: groq, model: whisper-large-v3-turbo }   # D7
 discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft Auto VI"],

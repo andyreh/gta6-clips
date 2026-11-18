@@ -134,13 +134,14 @@ async def publish(conn: sqlite3.Connection, cfg: Config, zc: ZernioClient, carou
         try:
             _code, resp = zc.create_post(b, key + ("-dry" if dry_run else ""))
         except ZernioError as exc:
-            results.append(f"{acc['platform']}: Fehler {exc}")
+            results.append(f"❌ NICHT GEPOSTET auf {acc['platform']} (@{acc['handle']}): {exc}")
             continue
         if dry_run:
             results.append(f"{acc['platform']}: Probelauf {resp}")
             continue
         posted = True
-        results.append(f"{acc['platform']}: {_result(resp)}")
+        name = {"tiktok": "TikTok", "instagram": "Instagram"}.get(acc["platform"], acc["platform"])
+        results.append(f"✅ GEPOSTET auf {name} {row['lang'].upper()} (@{acc['handle']}): {_result(resp)}")
         audit(conn, "publish", "carousel.posted", f"carousel:{carousel_id}", "posted",
               f"{acc['platform']} {_result(resp)}"[:300])
     if posted:
