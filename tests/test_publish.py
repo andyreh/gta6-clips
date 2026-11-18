@@ -78,15 +78,19 @@ def test_texts_paid_and_required():
     tags = captions_text.hashtags(chief, rules)
     assert tags[0] == "#KaiCenat" and len(tags) == 4  # Duplikat (#kaicenat) entfernt
     desc = captions_text.description(chief, rules, "en", "@kaicenat", "Twitch")
-    assert desc.startswith("Ad | ") and "Clip: @kaicenat (Twitch)" in desc and "Link: kick.com/x" in desc
-    assert captions_text.title(chief, "en", rules).startswith("Ad | ")
+    # Hinweis am Ende der ersten Zeile bzw. des Titels, nicht als erstes Wort (Andy, 18.11.)
+    assert desc.startswith("Kai launches into orbit. #ad\n") and "Clip: @kaicenat (Twitch)" in desc and "Link: kick.com/x" in desc
+    assert captions_text.title(chief, "en", rules) == "Kai launches #ad"
+    long = dict(chief, titel_en="Kai launches himself into orbit with the craziest car ramp anyone has ever seen")
+    t = captions_text.title(long, "en", rules, limit=100)
+    assert t.endswith(" #ad") and len(t) <= captions_text.VISIBLE_TITLE
     # Plattform zeigt den Hinweis selbst (TikTok live, Instagram mit Facebook Login): Text bleibt sauber
     assert captions_text.description(chief, rules, "en", "@kaicenat", "Twitch", platform_label=True).startswith("Kai")
     assert captions_text.title(chief, "en", rules, platform_label=True) == "Kai launches"
     # schreibt die Redaktion die Kennzeichnung selbst, wird sie entfernt (sonst doppelt bzw. trotz Schalter im Text)
     chief_ad = dict(chief, beschreibung_en="Ad | Kai launches into orbit.", titel_en="Ad | Kai launches")
     assert captions_text.description(chief_ad, rules, "en", "@k", "Twitch", platform_label=True).startswith("Kai")
-    assert captions_text.title(chief_ad, "en", rules).startswith("Ad | Kai")
+    assert captions_text.title(chief_ad, "en", rules) == "Kai launches #ad"
 
 
 def test_platform_label_where_the_platform_shows_it(conn, cfg):
@@ -193,7 +197,7 @@ async def test_campaign_submission_with_deadline(conn, cfg, ff, tmp_path):
     assert conn.execute("SELECT 1 FROM jobs WHERE kind = ?", (publisher.REMIND_JOB,)).fetchone()
     assert "erledigt" in handle_callback(conn, f"submitted:sub:{sub['id']}")
     post = conn.execute("SELECT * FROM posts WHERE id = ?", (pid,)).fetchone()
-    assert post["is_paid"] == 1 and post["description"].startswith("Werbung | ")
+    assert post["is_paid"] == 1 and "#Werbung" in post["description"].split("\n")[0]
     # Einreichen geschlossen (Tomo, 18.11.): weiter posten, aber keine Einreichung
     conn.execute("UPDATE campaigns SET submissions_open = 0 WHERE id = ?", (cid,))
     conn.execute("DELETE FROM submissions WHERE post_id = ?", (pid,))

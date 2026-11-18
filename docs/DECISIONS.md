@@ -215,6 +215,10 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Gate verwarf alle Live-Kandidaten als „Aufnahme vor dem Release“ (release_at 19.11. 0 Uhr MEZ), obwohl GTA 6 ab 19.11. 0 Uhr Neuseeland offiziell läuft (Clix, Dom streamen seit Mittag in der GTA-VI-Kategorie). → `release_at: 2026-11-18T12:00+01:00`. Kein Leak-Material: offizielles Gameplay nach dem frühesten Start.
 - Clix brachte über Chat/Lautstärke kaum Kandidaten (6 in ~75 min). Neu: Job `live.transcript_scan` alle 10 min für jeden laufenden Mitschnitt (Groq + Haiku wie bei Footage, bis 5 Kandidaten je Fenster, höchstens 30 min zurück), Stand in `live_scans`. Kosten < 1 Cent je 10 min.
 
+### Werbehinweis nicht als erstes Wort (18.11., abends)
+- Andy: „Ad“ nicht als erstes Wort, weil es dann in der Suche/Vorschau vorne steht. → Instagram/YouTube: „#ad“ bzw. „#Werbung“ am Ende der **ersten Zeile** der Beschreibung und am Ende des Titels, Titel so gekürzt, dass der Hinweis in den ersten 60 Zeichen bleibt (sichtbarer Bereich). TikTok weiter über den Plattform-Schalter. Rechtlich bleibt der Hinweis in der sichtbaren Vorschau; ganz ans Ende (hinter „mehr“) wäre nach UWG/MStV und den Kampagnenregeln („where viewers will notice“) zu versteckt.
+- Alle 6 Zernio-Konten verbunden (EN: TikTok/Instagram leonida.clips.en, YouTube leonida.clips.96; DE: TikTok leonida.clip.de, Instagram leonida.clips.de, YouTube leonida.clips.96_de). Tomo-Clips 5, 6, 8, 9 auf YouTube EN nachgeholt; IShowSpeed-Clips nicht (Kampagne pausiert).
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)

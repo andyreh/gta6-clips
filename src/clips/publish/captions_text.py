@@ -38,16 +38,27 @@ def description(chief: dict, rules: Rules, lang: str, streamer_handle: str, plat
     if rules.required_description and rules.required_description not in base:
         base = f"{base}\n{rules.required_description}"
     if text_label(rules, platform_label):
-        prefix = "Werbung | " if lang == "de" else "Ad | "
-        if not base.startswith(prefix):
-            base = prefix + base
+        # Andy (18.11.): nicht als erstes Wort, sondern am Ende der ersten Zeile – bleibt in der Vorschau sichtbar
+        tag = ad_tag(lang)
+        first, _, rest = base.partition("\n")
+        if tag.lower() not in first.lower():
+            base = f"{first} {tag}" + (f"\n{rest}" if rest else "")
     return base
+
+
+def ad_tag(lang: str) -> str:
+    return "#Werbung" if lang == "de" else "#ad"
+
+
+VISIBLE_TITLE = 60  # so viel zeigt die Suche/der Feed sicher an; der Hinweis muss darin liegen
 
 
 def title(chief: dict, lang: str, rules: Rules, limit: int = 90, platform_label: bool = False) -> str:
     t = AD_PREFIX.sub("", (chief.get(f"titel_{lang}") or chief.get("hook_text") or "").strip())
     if text_label(rules, platform_label):
-        t = ("Werbung | " if lang == "de" else "Ad | ") + t
+        tag = ad_tag(lang)
+        room = min(limit, VISIBLE_TITLE) - len(tag) - 1
+        t = f"{t if len(t) <= room else t[:room - 1].rstrip() + '…'} {tag}"
     return t[:limit]
 
 
