@@ -128,6 +128,14 @@ Befund zum lokalen Rechner (16.11.): macOS 27, Apple Silicon, 8 Kerne, 8 GB RAM,
 - Freigabe per Telegram-Knopf (`approve:carousel:<id>`), Änderungen im Chat. Posten erst nach Andys Live-Freigabe.
 - Zernio-Doku (llms.txt, docs.zernio.com/posts/create-post, Stand Sept. 2026): Bilder als mehrere `mediaItems` mit `type: "image"` (JPEG/PNG). Instagram-Karussell bis 20 Bilder; TikTok-Fotokarussell bis 35 Bilder (`mediaType: "photo"`, `privacy_level` aus creator_info, `content_preview_confirmed`, `express_consent_given`, optional `auto_add_music`, `photoCoverIndex`), Foto-Posts dürfen öffentlich sein, Titel max. 90 Zeichen; YouTube nur mit Video. Offen: Instagram-Seitenverhältnis/Größe und Bild-Presign – beim ersten echten Post mit `dryRun` prüfen.
 
+### Echtes Posten an (18.11., morgens)
+- Andy (18.11.): „Du kannst jetzt echt das Posten aktivieren.“ → `publish.live: true`. Englische Posts nur auf englische Konten, deutsche nur auf deutsche (Konto-Auswahl nach Plattform **und** Sprache; ohne passendes Konto wird übersprungen).
+- Verbunden sind nur TikTok EN und Instagram EN. YouTube und alle DE-Konten fehlen → DE-Karussell übersprungen, YouTube-Ziele übersprungen.
+- Andy hat beide Kampagne-14-Clips freigegeben. Die Clips sind 1080×1920 (9:16); in Telegram wirkten sie quadratisch, weil der Bot keine Maße mitschickte → jetzt mit Breite, Höhe, Länge und Vorschaubild.
+- Erster Tag: EN-Karussell 13:09, Clip 1 14:40/14:45, Clip 2 16:10/16:15 (Mindestabstand 90 min je Konto; Karussell zählt nicht im Takt der Pipeline, Zeiten einmalig von Hand gesetzt).
+- Karussell-Posting: Instagram-Karussell und TikTok-Fotopost über Zernio. Probelauf TikTok: „Account can publish now“; Instagram kennt keinen Zernio-Probelauf.
+- Tests erzwingen jetzt den Testbetrieb (`conftest.py`), unabhängig von `config.yaml`.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
