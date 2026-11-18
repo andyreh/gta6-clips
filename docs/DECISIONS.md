@@ -228,6 +228,11 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ### Kampagne 205 JShock (18.11., abends)
 - Reach-Kampagne, Pool 3.000 $: JShock = **twitch:jshock9nine** (die automatisch angelegte Erlaubnis zeigte auf den falschen Kanal „jshock“ → korrigiert). Nur aktuelle Streams (ab 18.11.), TikTok/Reels/Shorts, EN, #JShock, keine Logos außer dem **Pflicht-Wasserzeichen „jshock9nine“** (`assets/campaigns/jshock9nine-watermark.png`, `campaigns.watermark_path`; der Renderer legt es unten mittig über App-Leiste/unter Untertiteln ein), keine Negativdarstellung, keine KI, keine japanischen Texte. Einreichen binnen 30 min. Fokus bleibt GTA-6-Gameplay.
 
+### Lacy- und Clix-Kampagnen (18.11., abends)
+- Regeln von Andy im Chat gespeichert: 220 „Lacy 30 Day“ (Pool 25–30k $, alle aktuellen Lacy-Inhalte, #Lacy), 162 „LACY GTA VI Marathon“ (Pool 12.500 $, nur Marathon ab 18.11., #LACY), 189 „Clix Pool“ (#Clix, ab 2026, Auszahlung ab 500.000 Aufrufen). Alle: Name in Caption, Streamer als Hauptfigur, keine Logos, keine Negativdarstellung, EN-Publikum, Einreichen binnen 30 min.
+- Ein Post darf nur bei einer Kampagne eingereicht werden; bei mehreren gleichrangigen Erlaubnissen gewinnt die älteste. Aktiv genutzt: **Lacy → 220** (von Andy aktiviert), **Clix → 129** (niedrigere Schwelle 400.000 statt 500.000). 162 und 189 bleiben gespeichert, aber inaktiv; doppelte Entwürfe von 162 widerrufen.
+- Lacy (≈19.000 Zuschauer) und Clix werden live mitgeschnitten; X ist nicht verbunden.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
