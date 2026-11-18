@@ -1,13 +1,16 @@
 """Layouts (split_facecam, gameplay_blurpad, gameplay_crop) und Facecam-/Chat-Erkennung per Sonnet.
 
-Die Erkennung läuft einmal je Streamer und wird 30 Minuten lang in `streamers.layout_json` wiederverwendet.
-Ein erkanntes Chatfenster wird immer aus dem Gameplay-Ausschnitt herausgeschnitten.
+Andy (18.11.): „im Hochformat muss alles Wichtige gut zu sehen sein“. Deshalb:
+- Facecam als Einblendung → geteiltes Bild: oben die Kamera, unten Gameplay **ohne** Kamera und Chat.
+- Kamera füllt das Bild (IRL, Talk) → Hochkant-Ausschnitt, auf das Gesicht zentriert.
+- Sonst → ganzes Bild auf unscharfem Hintergrund (nichts abgeschnitten). Kein zufälliger Mittelausschnitt mehr.
+Die Erkennung läuft je Szene (Stream + 5-Minuten-Fenster); früher je Streamer, dann bekam ein Shop-Bildschirm die
+Erkennung des Kamera-Clips davor.
 """
 
 from __future__ import annotations
 
 import json
-import random
 import sqlite3
 from datetime import timedelta
 
@@ -18,7 +21,6 @@ from clips.core.db import iso, parse_iso, utcnow
 from clips.editor.llm import LLM
 
 LAYOUTS = ("split_facecam", "gameplay_blurpad", "gameplay_crop")
-LAYOUT_WEIGHTS = {"split_facecam": 0.5, "gameplay_blurpad": 0.3, "gameplay_crop": 0.2}
 RECHECK = timedelta(minutes=30)
 
 
@@ -43,11 +45,13 @@ REGIONS_SCHEMA = {"type": "object", "properties": {"facecam": _box, "chat": _box
                   "required": ["facecam", "chat"], "additionalProperties": False}
 
 
-def detect_regions(conn: sqlite3.Connection, cfg: Config, llm: LLM, streamer_id: int, frame_b64: str) -> Regions | None:
+def detect_regions(conn: sqlite3.Connection, cfg: Config, llm: LLM, streamer_id: int, frame_b64: str,
+                   scene: str | None = None) -> Regions | None:
+    """`scene` (z. B. Stream + 5-Minuten-Fenster) begrenzt die Wiederverwendung auf dieselbe Szene."""
     row = conn.execute("SELECT layout_json FROM streamers WHERE id = ?", (streamer_id,)).fetchone()
     if row and row["layout_json"]:
         cached = json.loads(row["layout_json"])
-        if utcnow() - parse_iso(cached["detected_at"]) < RECHECK:
+        if utcnow() - parse_iso(cached["detected_at"]) < RECHECK and cached.get("scene") == scene:
             return Regions.model_validate(cached["regions"])
     regions = llm.structured(
         model=cfg.editor.chief_model, purpose="facecam", system=(ROOT / "prompts" / "facecam.md").read_text(encoding="utf-8"),
@@ -57,7 +61,8 @@ def detect_regions(conn: sqlite3.Connection, cfg: Config, llm: LLM, streamer_id:
     )
     if regions:
         conn.execute("UPDATE streamers SET layout_json = ? WHERE id = ?",
-                     (json.dumps({"detected_at": iso(utcnow()), "regions": regions.model_dump()}), streamer_id))
+                     (json.dumps({"detected_at": iso(utcnow()), "scene": scene, "regions": regions.model_dump()}),
+                      streamer_id))
     return regions
 
 
@@ -75,15 +80,46 @@ def gameplay_rect(regions: Regions | None) -> tuple[float, float, float, float]:
 FULL_CAM_AREA = 0.35  # Kamera füllt das Bild (IRL, Talk, Videoanruf): geteiltes Layout zeigt das Gesicht doppelt
 
 
-def choose_layout(recommended: str | None, regions: Regions | None, seed: int) -> str:
-    if regions and regions.facecam.found and regions.facecam.w * regions.facecam.h > FULL_CAM_AREA:
-        return "gameplay_crop"
+def full_cam(regions: Regions | None) -> bool:
+    return bool(regions and regions.facecam.found and regions.facecam.w * regions.facecam.h > FULL_CAM_AREA)
+
+
+def choose_layout(recommended: str | None, regions: Regions | None, seed: int = 0) -> str:
+    if full_cam(regions):
+        return "gameplay_crop"  # Ausschnitt aufs Gesicht zentriert
     has_face = bool(regions and regions.facecam.found and regions.facecam.w > 0.05 and regions.facecam.h > 0.05)
-    if recommended in LAYOUTS and (recommended != "split_facecam" or has_face):
-        return recommended
-    options = {k: v for k, v in LAYOUT_WEIGHTS.items() if k != "split_facecam" or has_face}
-    rnd = random.Random(seed)
-    return rnd.choices(list(options), weights=list(options.values()))[0]
+    if has_face and recommended != "gameplay_blurpad":
+        return "split_facecam"
+    return "gameplay_blurpad"  # ganzes Bild: nichts Wichtiges fällt aus dem Hochformat
+
+
+def _fit(rect: tuple[float, float, float, float], aspect: float) -> float:
+    """Fläche (relativ zum 16:9-Quellbild) des größten Ausschnitts mit Seitenverhältnis `aspect` in `rect`."""
+    w, h = rect[2] * 16 / 9, rect[3]
+    if w <= 0 or h <= 0:
+        return 0.0
+    return min(w, h * aspect) * min(h, w / aspect)
+
+
+def split_game_rect(regions: Regions | None, aspect: float) -> tuple[float, float, float, float]:
+    """Gameplay für das untere Panel: ohne Chat und ohne die Facecam-Einblendung (sonst doppeltes Gesicht).
+
+    Kandidaten links/rechts/oberhalb/unterhalb der Kamera; genommen wird der, in den der größte Ausschnitt mit dem
+    Panel-Seitenverhältnis passt. Ist keiner groß genug (< 35 % Bildhöhe), bleibt das ganze Gameplay-Rechteck."""
+    gx, gy, gw, gh = gameplay_rect(regions)
+    if not regions or not regions.facecam.found:
+        return gx, gy, gw, gh
+    f = regions.facecam
+    fx0, fy0 = max(f.x, gx), max(f.y, gy)
+    fx1, fy1 = min(f.x + f.w, gx + gw), min(f.y + f.h, gy + gh)
+    if fx1 <= fx0 or fy1 <= fy0:
+        return gx, gy, gw, gh  # Kamera liegt im Chat-Bereich oder außerhalb
+    options = [(gx, gy, fx0 - gx, gh), (fx1, gy, gx + gw - fx1, gh),
+               (gx, gy, gw, fy0 - gy), (gx, fy1, gw, gy + gh - fy1)]
+    best = max(options, key=lambda r: _fit(r, aspect))
+    w = best[2] * 16 / 9
+    crop_h = min(best[3], w / aspect)
+    return best if crop_h >= 0.35 else (gx, gy, gw, gh)
 
 
 def facecam_rect(regions: Regions, aspect: float) -> tuple[float, float, float, float]:

@@ -43,8 +43,10 @@ def render_candidate(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM |
     regions = None
     if llm is not None:
         try:
-            first = cmedia.frames(cfg, video)[0][1]
-            regions = layout.detect_regions(conn, cfg, llm, streamer["id"], first)
+            shots = cmedia.frames(cfg, video)
+            mid = next((b for label, b in shots if label.startswith("Mitte")), shots[0][1])  # Bild aus dem Clip selbst
+            regions = layout.detect_regions(conn, cfg, llm, streamer["id"], mid,
+                                            scene=f"{stream['id']}:{int(cand['t_start'] // 300)}")
         except BudgetExceeded:
             regions = None
     rnd = random.Random(cid)

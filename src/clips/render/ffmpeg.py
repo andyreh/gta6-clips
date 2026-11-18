@@ -14,7 +14,7 @@ from pathlib import Path
 
 from clips.core import tools
 from clips.core.config import Config
-from clips.render.layout import Regions, facecam_rect, gameplay_rect
+from clips.render.layout import Regions, facecam_rect, gameplay_rect, split_game_rect
 
 OUT_W, OUT_H = 1080, 1920
 FACE_H = 730  # oberes Panel ≈ 38 %
@@ -56,13 +56,21 @@ def video_filter(spec: RenderSpec, src_w: int, src_h: int) -> str:
     if spec.layout == "split_facecam" and spec.regions and spec.regions.facecam.found:
         fx, fy, fw, fh = facecam_rect(spec.regions, OUT_W / FACE_H)
         fx, fy, fw, fh = _even(fx * src_w), _even(fy * src_h), _even(fw * src_w), _even(fh * src_h)
-        cw = min(gw, _even(gh * OUT_W / GAME_H))
+        sx, sy, sw, sh = split_game_rect(spec.regions, OUT_W / GAME_H)
+        sx, sy, sw, sh = _even(sx * src_w), _even(sy * src_h), _even(sw * src_w), _even(sh * src_h)
+        cw, ch = min(sw, _even(sh * OUT_W / GAME_H)), min(sh, _even(sw * GAME_H / OUT_W))
+        cx, cy = min(sx + (sw - cw) // 2, src_w - cw), min(sy + (sh - ch) // 2, src_h - ch)
         graph = (f"[0:v]fps=30,crop={fw}:{fh}:{min(fx, src_w - fw)}:{min(fy, src_h - fh)},scale={OUT_W}:{FACE_H},setsar=1[face];"
-                 f"{base},crop={cw}:{gh}:{(gw - cw) // 2}:0,scale={OUT_W}:{GAME_H},setsar=1[game];"
+                 f"[0:v]fps=30,crop={cw}:{ch}:{_even(cx)}:{_even(cy)},scale={OUT_W}:{GAME_H},setsar=1[game];"
                  f"[face][game]vstack=inputs=2[v0]")
     elif spec.layout == "gameplay_crop":
         cw = min(gw, _even(gh * 9 / 16))
-        graph = f"{base},crop={cw}:{gh}:{(gw - cw) // 2}:0,scale={OUT_W}:{OUT_H},setsar=1[v0]"
+        center = gw // 2
+        if spec.regions and spec.regions.facecam.found:  # Kamera füllt das Bild: aufs Gesicht zentrieren
+            f = spec.regions.facecam
+            center = int((f.x + f.w / 2) * src_w) - gx
+        left = _even(min(max(center - cw // 2, 0), gw - cw))
+        graph = f"{base},crop={cw}:{gh}:{left}:0,scale={OUT_W}:{OUT_H},setsar=1[v0]"
     else:  # gameplay_blurpad
         graph = (f"{base},split=2[ga][gb];"
                  f"[ga]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,crop={OUT_W}:{OUT_H},"

@@ -184,6 +184,12 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Quelle: docs.zernio.com/platforms/tiktok/posts („Daily posting caps“), docs.zernio.com/guides/rate-limits, docs.zernio.com/platforms/instagram.
 - Fix: Die Redaktion schrieb „Ad |“ selbst in die Beschreibung (Prompt-Anweisung) → entfernt; der Code streicht ein solches Präfix und kennzeichnet je Plattform.
 
+### Hochformat-Zuschnitt (18.11., nachmittags)
+- Andy (Screenshot vom Reel): „der Clip passt vom Zuschnitt gar nicht … achte drauf, dass im Hochformat alles Wichtige gut zu sehen ist.“
+- Ursachen: (1) Die Facecam-Erkennung lief einmal je Streamer und galt 30 min; der Luffy-Clip (Shop-Bildschirm mit Kamera-Einblendung) bekam so die Erkennung des Kamera-Clips davor („Kamera füllt das Bild“) → harter Mittelausschnitt auf leere Fläche. (2) Im geteilten Layout sparte der Gameplay-Teil nur den Chat aus, nicht die Kamera → Tomos Gesicht doppelt.
+- Neu: Erkennung je Szene (Stream + 5-Minuten-Fenster) auf dem Mittelbild des Clips. Kamera-Einblendung → oben Kamera, unten Gameplay links/rechts/ober-/unterhalb der Kamera und ohne Chat (größter passender Ausschnitt). Kamera füllt das Bild → Hochkant-Ausschnitt auf das Gesicht zentriert. Sonst ganzes Bild auf unscharfem Hintergrund; kein zufälliger Mittelausschnitt mehr.
+- Clip 5 (noch nicht gepostet) neu gerendert. Geposteten Clips 2 (Luffy) und 3 (Tomo) bleiben vorerst online; Löschen und neu posten nur mit Andys Zusage.
+
 ---
 
 ## Prüfliste V1–V12 (verifiziert 16.11.2026)
