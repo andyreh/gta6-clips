@@ -26,8 +26,8 @@ discovery: { twitch_game: "Grand Theft Auto VI", kick_categories: ["Grand Theft 
                          signature: "Andy", impressum_url: "",
                          extra_twitch_games: ["Grand Theft Auto V"], extra_kick_categories: ["Grand Theft Auto V"] } }
 # live: false = Testbetrieb (YouTube privat, TikTok nur Entwurf, Instagram übersprungen).
-# Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md).
-publish: { live: false, quiet_hours: { de: [1, 7], en: [6, 13] }, submission_reminder_min: 10 }
+# Erst auf true, wenn Andy echtes Posten ausdrücklich freigibt (CLAUDE.md). Freigegeben am 18.11.2026 (Andy im Chat).
+publish: { live: true, quiet_hours: { de: [1, 7], en: [6, 13] }, submission_reminder_min: 10 }
 telegram: { daily_report_hour: 21 }
 # Lokal: ffmpeg-full (mit libass). Fehlt der Pfad, wird ffmpeg aus PATH genommen (z. B. im Container).
 tools: { ffmpeg: /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg, ffprobe: /opt/homebrew/opt/ffmpeg-full/bin/ffprobe,

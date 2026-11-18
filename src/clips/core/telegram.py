@@ -10,12 +10,13 @@ import asyncio
 import logging
 import sqlite3
 from datetime import time
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
-from clips.core import flags, jobs
+from clips.core import flags, jobs, tools
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.core.db import iso, utcnow
@@ -250,8 +251,29 @@ async def notify_html(app: Application, chat_id: int, text: str, buttons: list[t
                                disable_web_page_preview=True)
 
 
-async def send_video(app: Application, chat_id: int, path, caption: str, buttons: list[tuple[str, str]]) -> None:
+def video_meta(cfg: Config, path: Path) -> dict:
+    """Maße, Länge und Vorschaubild: Ohne diese Angaben zeigt Telegram Hochkant-Clips als Quadrat."""
+    info = tools.probe(cfg, path)
+    v = next(st for st in info["streams"] if st.get("codec_type") == "video")
+    thumb = path.with_suffix(".thumb.jpg")
+    tools.run([tools.ffmpeg(cfg), "-hide_banner", "-loglevel", "error", "-y", "-ss", "1", "-i", str(path),
+               "-frames:v", "1", "-vf", "scale=-2:320", "-q:v", "5", str(thumb)])
+    return {"width": int(v["width"]), "height": int(v["height"]),
+            "duration": round(float(info["format"]["duration"])), "thumbnail": thumb}
+
+
+async def send_video(app: Application, chat_id: int, path, caption: str, buttons: list[tuple[str, str]],
+                     meta: dict | None = None) -> None:
     """Clip-Vorschau (max. 50 MB über die Bot-API)."""
+    meta = dict(meta or {})
+    thumb = meta.pop("thumbnail", None)
     with open(path, "rb") as fh:
-        await app.bot.send_video(chat_id=chat_id, video=fh, caption=caption[:1024], supports_streaming=True,
-                                 reply_markup=keyboard(buttons), read_timeout=120, write_timeout=120)
+        thumb_fh = open(thumb, "rb") if thumb else None
+        try:
+            await app.bot.send_video(chat_id=chat_id, video=fh, caption=caption[:1024], supports_streaming=True,
+                                     thumbnail=thumb_fh, reply_markup=keyboard(buttons),
+                                     read_timeout=120, write_timeout=120, **meta)
+        finally:
+            if thumb_fh:
+                thumb_fh.close()
+                Path(thumb).unlink(missing_ok=True)

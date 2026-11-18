@@ -405,6 +405,32 @@ def carousel_make(
             typer.echo("  per Telegram zur Freigabe geschickt.")
 
 
+@carousel_app.command("post")
+def carousel_post(
+    carousel_id: int = typer.Argument(...),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Nur Zernio-Probelauf, nichts posten"),
+) -> None:
+    """Freigegebenes Karussell sofort posten (nur Konten derselben Sprache)."""
+    import asyncio
+
+    import httpx
+
+    from clips.carousel import publish
+    from clips.core.config import secret
+    from clips.publish.zernio import ZernioClient
+
+    cfg, conn = _ctx()
+
+    async def echo(text: str, _buttons) -> None:
+        typer.echo(text)
+
+    zc = ZernioClient(secret("ZERNIO_API_KEY"), httpx.Client(timeout=60))
+    for line in asyncio.run(publish.publish(conn, cfg, zc, carousel_id, echo, dry_run=dry_run)) if dry_run else []:
+        typer.echo(line)
+    if not dry_run:
+        asyncio.run(publish.publish(conn, cfg, zc, carousel_id, echo))
+
+
 # ---------------------------------------------------------------- Autostart (launchd)
 
 service_app = typer.Typer(no_args_is_help=True, help="Autostart auf dem Mac (launchd)")

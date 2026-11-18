@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+from pathlib import Path
 
 import httpx
 
@@ -16,6 +17,7 @@ from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
 from clips.gate import jobs as gate_jobs
 from clips.publish import jobs as publish_jobs
+from clips.carousel import publish as carousel_publish
 from clips.ingest import inbox, transcript_scan
 from clips.ingest import jobs as ingest_jobs
 from clips.ingest.recorder import Recorder
@@ -24,7 +26,7 @@ from clips.signals import jobs as signal_jobs
 from clips.signals.chat import ChatCounter, TwitchChat
 from clips.core.config import Config, secret
 from clips.core.db import open_db
-from clips.core.telegram import build_app, notify, notify_html, send_video
+from clips.core.telegram import build_app, notify, notify_html, send_video, video_meta
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +57,8 @@ async def run(cfg: Config) -> None:
             await notify_html(tg, chat_id, text, buttons)
 
         async def video(path, caption: str, buttons: list[tuple[str, str]]) -> None:
-            await send_video(tg, chat_id, path, caption, buttons)
+            meta = await asyncio.to_thread(video_meta, cfg, Path(path))
+            await send_video(tg, chat_id, path, caption, buttons, meta)
 
         http = httpx.Client(timeout=30)
         recorder = Recorder(cfg, send)
@@ -77,6 +80,7 @@ async def run(cfg: Config) -> None:
             **maintenance.make_handlers(conn, cfg),
             **inbox.make_handlers(conn, cfg, send),
             **transcript_scan.make_handlers(conn, cfg, send, http),
+            **carousel_publish.make_handlers(conn, cfg, send, http),
         }
         jobs.ensure_scheduled(conn, monitor.JOB_KIND)
         discovery.schedule(conn, cfg)

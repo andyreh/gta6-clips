@@ -76,3 +76,18 @@ def test_carousel_scene_and_texts():
     assert "NOCH" in page and "Fan-Kanal" in page and "Credit für jeden Streamer" in page
     for t in carousel.TEXTS.values():
         assert "#gta6" in t.caption and "Rockstar" in t.caption
+
+
+def test_video_meta_reports_portrait(cfg, tmp_path):
+    from clips.core import tools
+    from clips.core.telegram import video_meta
+
+    try:
+        ff = tools.ffmpeg(cfg)
+    except tools.ToolError:
+        pytest.skip("ffmpeg fehlt")
+    src = tmp_path / "hoch.mp4"
+    tools.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=red:size=108x192:rate=10:duration=3",
+               "-c:v", "libx264", "-preset", "ultrafast", str(src)])
+    meta = video_meta(cfg, src)
+    assert (meta["width"], meta["height"], meta["duration"]) == (108, 192, 3) and meta["thumbnail"].exists()

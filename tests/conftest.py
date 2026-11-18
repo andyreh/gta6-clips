@@ -9,7 +9,8 @@ from clips.core.db import open_db
 @pytest.fixture
 def cfg(tmp_path):
     c = load_config()
-    return c.model_copy(update={"data_dir": tmp_path / "data"})
+    # Tests laufen immer im Testbetrieb, egal was in config.yaml steht (dort ist echtes Posten an)
+    return c.model_copy(update={"data_dir": tmp_path / "data", "publish": c.publish.model_copy(update={"live": False})})
 
 
 @pytest.fixture

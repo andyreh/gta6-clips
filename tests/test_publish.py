@@ -192,3 +192,38 @@ def test_instagram_paid_label_only_with_facebook_login(conn, cfg):
     conn.execute("UPDATE accounts SET paid_label_ok = 1 WHERE id = ?", (aid,))
     acc = conn.execute("SELECT * FROM accounts WHERE id = ?", (aid,)).fetchone()
     assert publisher.build_body(cfg, post, acc, "u")["platforms"][0]["platformSpecificData"]["isPaidPartnership"] is True
+
+
+async def test_carousel_posts_only_to_same_language(conn, cfg, tmp_path):
+    from clips.carousel import publish as cpub
+
+    live = cfg.model_copy(update={"publish": cfg.publish.model_copy(update={"live": True})})
+    folder = tmp_path / "launch-en"
+    folder.mkdir()
+    for i in range(1, 4):
+        (folder / f"slide-{i}.jpg").write_bytes(b"\xff\xd8jpg")
+    for lang in ("de", "en"):
+        conn.execute("INSERT INTO carousels (slug, lang, dir, caption, status, created_at) VALUES "
+                     "('launch', ?, ?, '1 day left 🌴\n\n#gta6 #gtavi', 'approved', '2026-11-18T00:00:00Z')", (lang, str(folder)))
+    _account(conn, "tiktok", "en")
+    _account(conn, "instagram", "en")
+    rec, inbox = [], Inbox()
+    zc = fake_zernio(rec)
+    assert await cpub.publish(conn, live, zc, 1, inbox) == []  # DE: kein DE-Konto
+    assert conn.execute("SELECT status FROM carousels WHERE id = 1").fetchone()[0] == "skipped"
+    out = await cpub.publish(conn, live, zc, 2, inbox)
+    assert len(out) == 2 and conn.execute("SELECT status FROM carousels WHERE id = 2").fetchone()[0] == "posted"
+    posts = [b for (m, path, _k, b) in rec if b]
+    assert sorted(b["platforms"][0]["accountId"] for b in posts) == ["z-instagram-en", "z-tiktok-en"]
+    assert all(len(b["mediaItems"]) == 3 and b["mediaItems"][0]["type"] == "image" for b in posts)
+    tt = next(b for b in posts if b["platforms"][0]["platform"] == "tiktok")["platforms"][0]["platformSpecificData"]
+    assert tt["tiktokSettings"]["title"] == "1 day left 🌴" and tt["tiktokSettings"]["privacy_level"] == "PUBLIC_TO_EVERYONE"
+    assert await cpub.publish(conn, live, zc, 2, inbox) == []  # nicht doppelt
+
+
+def test_carousel_waits_for_quiet_hours(cfg):
+    from clips.carousel import publish as cpub
+
+    night_us = datetime(2026, 11, 18, 8, 0, tzinfo=UTC)  # 9 Uhr Berlin: EN-Ruhezeit bis 13 Uhr
+    assert cpub.first_slot(cfg, "en", night_us).astimezone(pacing.ZoneInfo(cfg.timezone)).hour == 13
+    assert cpub.first_slot(cfg, "de", night_us) == night_us

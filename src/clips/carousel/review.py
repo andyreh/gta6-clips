@@ -8,6 +8,7 @@ from pathlib import Path
 from telegram import Bot, InputMediaPhoto
 
 from clips.carousel import render
+from clips.core import jobs
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.core.db import iso, utcnow
@@ -57,6 +58,7 @@ def decide(conn: sqlite3.Connection, carousel_id: int, action: str) -> str:
     conn.execute("UPDATE carousels SET status = ?, decided_at = ? WHERE id = ?", (status, iso(utcnow()), carousel_id))
     audit(conn, ACTOR, f"carousel.{action}", f"carousel:{carousel_id}", status)
     if status == "approved":
-        return (f"Karussell #{carousel_id} freigegeben. Es geht raus, sobald echtes Posten freigeschaltet ist "
-                "und ein passendes Konto verbunden ist.")
+        jobs.enqueue(conn, "carousel.publish", {"carousel_id": carousel_id})  # wartet selbst die Ruhezeit ab
+        return (f"Karussell #{carousel_id} freigegeben. Es geht auf die Konten in {row['lang'].upper()} raus, "
+                "sobald keine Ruhezeit ist (nur bei echtem Posten).")
     return f"Karussell #{carousel_id} abgelehnt. Sag Claude im Chat, was anders werden soll."
