@@ -1,6 +1,6 @@
 # Konfiguration der Pipeline (Handoff Abschnitt 8). Geheimnisse gehören in .env, nicht hierher.
 mode: review            # review | auto  (D5: Freigabe-Modus bis < 5 % Ablehnungen über 50 Clips)
-release_at: "2026-11-19T00:00:00+01:00"
+release_at: "2026-11-18T12:00:00+01:00"   # 19.11. 0 Uhr Neuseeland = frühester offizieller Start; Streamer spielen seitdem offiziell (18.11.)
 timezone: "Europe/Berlin"
 data_dir: data
 

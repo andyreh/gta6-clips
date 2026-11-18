@@ -157,7 +157,7 @@ def test_process_candidate_to_render(conn, cfg, ff, tmp_path):
 
 
 def test_process_rejects_before_release(conn, cfg, ff, tmp_path):
-    cid = _candidate(conn, cfg, ff, tmp_path, recorded=datetime(2026, 11, 18, 20, tzinfo=UTC))
+    cid = _candidate(conn, cfg, ff, tmp_path, recorded=datetime(2026, 11, 18, 9, tzinfo=UTC))  # vor 18.11. 11 Uhr UTC
     # Erlaubnis gilt ab T0-1 Tag, Aufnahme liegt davor → schon das Rechte-Gate verbietet
     assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, FakeClient([])), httpx.Client()) == "rejected_gate"
 
