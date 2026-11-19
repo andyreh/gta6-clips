@@ -18,6 +18,9 @@ Handler = Callable[[dict[str, Any]], Awaitable[None] | None]
 
 PENDING, RUNNING, DONE, DEAD = "pending", "running", "done", "dead"
 
+# Aufräumen, wenn ein Job endgültig scheitert (z. B. Kandidat abschließen statt ewig „new“): Art → fn(conn, payload, Fehler)
+ON_DEAD: dict[str, Callable[[sqlite3.Connection, dict[str, Any], str], None]] = {}
+
 
 def enqueue(
     conn: sqlite3.Connection, kind: str, payload: dict[str, Any] | None = None, run_at: datetime | None = None
@@ -94,7 +97,13 @@ async def run_one(
             await result
         complete(conn, job["id"])
     except Exception as exc:
-        state = fail(conn, job, f"{type(exc).__name__}: {exc}", max_attempts, backoff_base_s)
+        error = f"{type(exc).__name__}: {exc}"
+        state = fail(conn, job, error, max_attempts, backoff_base_s)
+        if state == DEAD and (cleanup := ON_DEAD.get(job["kind"])):
+            try:
+                cleanup(conn, json.loads(job["payload"] or "{}"), error)
+            except Exception:
+                log.exception("on_dead_failed", extra={"job_id": job["id"], "kind": job["kind"]})
         log.warning("job_failed", extra={"job_id": job["id"], "kind": job["kind"], "state": state})
     return True
 

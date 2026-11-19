@@ -9,6 +9,7 @@ from datetime import date
 import httpx
 
 from clips.core import jobs
+from clips.core.audit import audit
 from clips.core.config import Config
 from clips.editor import pipeline
 from clips.editor.llm import LLM
@@ -29,3 +30,15 @@ def make_handlers(conn: sqlite3.Connection, cfg: Config, notify, http: httpx.Cli
                              "Kandidaten werden heute nur noch vorgefiltert.", [])
 
     return {EDITOR_JOB: candidate}
+
+
+def candidate_dead(conn: sqlite3.Connection, payload: dict, error: str) -> None:
+    """Redaktions-Job endgültig gescheitert (meist kein Material, z. B. Abo-VOD): Kandidat abschließen."""
+    cid = int(payload["candidate_id"])
+    status = "rejected_media" if error.startswith("MediaMissing") else "failed"
+    if conn.execute("UPDATE candidates SET status = ?, reject_reason = ? WHERE id = ? AND status = 'new'",
+                    (status, error[:300], cid)).rowcount:
+        audit(conn, "editor", f"editor.{status}", f"candidate:{cid}", status, error[:300])
+
+
+jobs.ON_DEAD[EDITOR_JOB] = candidate_dead

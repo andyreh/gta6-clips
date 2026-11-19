@@ -28,6 +28,10 @@ JOB_KIND = "campaigns.poll"
 INTERVAL = timedelta(minutes=30)
 KEYWORDS = re.compile(r"\b(gta\s*(?:6|vi)|grand\s+theft\s+auto|gta)\b", re.I)  # nur GTA (Andy, 18.11.: Fokus allein auf GTA 6)
 
+# Andy, 19.11.: neue Kampagne dieser Streamer sofort und hervorgehoben melden (Speed streamt live auf YouTube, die
+# Expedia-Kampagne deckt nur den Stream vom 06.11.). Prüfen, ob die neue Kampagne Livestreams erlaubt.
+WATCH = {"IShowSpeed"}
+
 Notify = Callable[[str, list[tuple[str, str]]], Awaitable[None]]
 SOURCES = {content_rewards.SOURCE: content_rewards.fetch, clyper.SOURCE: clyper.fetch, vyro.SOURCE: vyro.fetch,
            ssemble.SOURCE: ssemble.fetch}
@@ -105,6 +109,8 @@ def _money(v: float | None) -> str:
 
 def alert_text(row: sqlite3.Row, listing: Listing) -> str:
     lines = [f"Kampagnen-Treffer ({listing.source}): {listing.title}"]
+    if watched := sorted(n for n in WATCH if n in (row["match_reason"] or "")):
+        lines.insert(0, f"🚨 Neue {', '.join(watched)}-Kampagne! Bitte prüfen, ob sie Livestreams erlaubt.")
     details = []
     if listing.brand:
         details.append(f"Betreiber {listing.brand}")
@@ -116,7 +122,8 @@ def alert_text(row: sqlite3.Row, listing: Listing) -> str:
     if listing.platforms:
         details.append("Plattformen " + ", ".join(listing.platforms))
     if listing.state:
-        details.append({"now": "Programm läuft", "ended": "Programm beendet", "none": "kein Programm"}[listing.state])
+        states = {"now": "Programm läuft", "active": "Programm läuft", "ended": "Programm beendet", "none": "kein Programm"}
+        details.append(states.get(listing.state, f"Status {listing.state}"))
     if details:
         lines.append(" · ".join(details))
     lines.append(f"Treffer: {row['match_reason']}")

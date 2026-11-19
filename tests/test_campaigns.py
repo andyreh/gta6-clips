@@ -244,3 +244,12 @@ async def test_handler_reschedules_first(conn):
     assert conn.execute("SELECT COUNT(*) FROM jobs WHERE kind = ? AND status = 'pending'",
                         (monitor.JOB_KIND,)).fetchone()[0] == 1
     assert jobs.ensure_scheduled(conn, monitor.JOB_KIND) is None
+
+
+def test_alert_text_unknown_state_and_watch(conn):
+    conn.execute("INSERT INTO streamers (display_name, login, platform) VALUES ('IShowSpeed', 'ishowspeed', 'youtube')")
+    l = content_rewards.Listing(source="vyro", external_id="s1", title="IShowSpeed Live Clipping", url="u", state="active")
+    reason = monitor.match_reason(l, monitor.streamer_names(conn))
+    row, _ = monitor.upsert(conn, l, reason)
+    text = monitor.alert_text(row, l)
+    assert text.startswith("🚨 Neue IShowSpeed-Kampagne") and "Programm läuft" in text

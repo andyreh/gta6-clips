@@ -199,3 +199,38 @@ def test_status_report_without_llm(conn, cfg):
     conn.execute("INSERT INTO campaigns (source, external_id, title, url, status) VALUES ('content_rewards', 'x', 'Lacy Pool', 'u', 'active')")
     text = status.report_text(conn, cfg, iso(utcnow()))
     assert text.startswith("📊 Update") and "Kosten heute" in text and "Jobs erledigt" in text
+    assert "📦 Bereit zum Posten: keine Clips eingeplant" in text
+
+
+def test_report_lists_ready_clips(conn, cfg):
+    from clips.core import status
+    from clips.editor.jobs import candidate_dead
+
+    conn.execute("INSERT INTO streamers (id, display_name, login, platform) VALUES (1, 'Lacy', 'lacy', 'twitch')")
+    conn.execute("INSERT INTO streams (id, streamer_id, platform) VALUES (1, 1, 'twitch')")
+    conn.execute("INSERT INTO candidates (id, stream_id, status) VALUES (1, 1, 'new'), (2, 1, 'rendered')")
+    conn.execute("INSERT INTO clips (id, candidate_id, hook_text) VALUES (5, 2, 'WILD JUMP')")
+    conn.execute("INSERT INTO posts (clip_id, platform, scheduled_at, status, idempotency_key) VALUES "
+                 "(5, 'tiktok', '2026-11-19T12:10:00Z', 'scheduled', 'a'), (5, 'youtube', '2026-11-19T12:01:00Z', 'scheduled', 'b')")
+    lines = status.ready_lines(conn, cfg)
+    assert lines[0] == "📦 Bereit zum Posten: 1 Clip(s), 2 Post(s)"
+    assert lines[1].startswith("• Clip 5 (Lacy) „WILD JUMP“: YT ") and ", TT " in lines[1]
+    candidate_dead(conn, {"candidate_id": 1}, "MediaMissing: VOD nur für Abonnenten")
+    assert conn.execute("SELECT status FROM candidates WHERE id = 1").fetchone()[0] == "rejected_media"
+
+
+async def test_dead_job_runs_cleanup(conn):
+    seen = []
+    jobs.ON_DEAD["boom2"] = lambda c, payload, err: seen.append((payload["n"], err))
+
+    def boom(payload):
+        raise RuntimeError("weg")
+
+    jid = jobs.enqueue(conn, "boom2", {"n": 3})
+    try:
+        for _ in range(2):
+            conn.execute("UPDATE jobs SET run_at = '2000-01-01T00:00:00Z' WHERE id = ?", (jid,))
+            await jobs.run_one(conn, {"boom2": boom}, max_attempts=2)
+    finally:
+        jobs.ON_DEAD.pop("boom2")
+    assert seen == [(3, "RuntimeError: weg")]

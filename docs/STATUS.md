@@ -3,6 +3,7 @@
 Stand: Mi, 18.11.2026, 12 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
+- 19.11., 12 Uhr: campaigns.poll-Absturz behoben (Vyro-Status „active“), dadurch kam Vyro-Treffer #313 „GTA VI YouTube Livestream“ nie an. Gescheiterte Redaktions-Jobs schließen den Kandidaten ab („kein Material“) statt ihn hängen zu lassen; 38 hängende Kandidaten neu eingestellt, 14 Bobby-Kandidaten (Abo-VOD) abgeschlossen. 2h-Bericht zeigt „📦 Bereit zum Posten“ mit Clip, Plattform und Uhrzeit. Neue IShowSpeed-Kampagnen werden mit 🚨 gemeldet. 165 Tests grün.
 - 19.11.: VOD-Backfill für Twitch (vergangene GTA-6-Streams der Kampagnen-Streamer, Zuschauer-Clips als Signal); Puffer-Lücken aus dem VOD.
 - 19.11.: KI-Verbot der Kampagnen kein Ausschluss mehr (Andy); Gate-Stopps sofort in Telegram, Hindernisse im 2h-Bericht.
 - Block 1: Prüfliste, D1–D7, M0 Fundament (Notbremse abgenommen), M1 Rechte-Register.

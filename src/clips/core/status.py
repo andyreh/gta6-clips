@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from clips.core import costs, flags
 from clips.core.config import Config
 from clips.core.kinds import MODE_AUTO_FLAG
-from clips.core.db import utcnow
+from clips.core.db import parse_iso, utcnow
 from clips.rights import registry
 
 
@@ -67,6 +67,31 @@ def _since_count(conn: sqlite3.Connection, sql: str, since: str) -> int:
     return conn.execute(sql, (since,)).fetchone()[0]
 
 
+PLATFORM_SHORT = {"youtube": "YT", "instagram": "IG", "tiktok": "TT", "x": "X"}
+
+
+def ready_lines(conn: sqlite3.Connection, cfg: Config) -> list[str]:
+    """Freigegebene Clips mit geplanten Posts (Andy, 19.11.: wie viele, welche, wann)."""
+    tz = ZoneInfo(cfg.timezone)
+    rows = conn.execute(
+        "SELECT p.clip_id, p.platform, p.scheduled_at, s.display_name, c.hook_text FROM posts p "
+        "JOIN clips c ON c.id = p.clip_id JOIN candidates k ON k.id = c.candidate_id "
+        "JOIN streams st ON st.id = k.stream_id JOIN streamers s ON s.id = st.streamer_id "
+        "WHERE p.status = 'scheduled' ORDER BY p.scheduled_at, p.id").fetchall()
+    if not rows:
+        return ["📦 Bereit zum Posten: keine Clips eingeplant"]
+    by_clip: dict[int, list[sqlite3.Row]] = {}
+    for r in rows:
+        by_clip.setdefault(r["clip_id"], []).append(r)
+    out = [f"📦 Bereit zum Posten: {len(by_clip)} Clip(s), {len(rows)} Post(s)"]
+    for cid, posts in by_clip.items():
+        when = ", ".join(f"{PLATFORM_SHORT.get(p['platform'], p['platform'])} "
+                         f"{parse_iso(p['scheduled_at']).astimezone(tz):%d.%m. %H:%M}" for p in posts)
+        hook = f" „{posts[0]['hook_text'][:40]}“" if posts[0]["hook_text"] else ""
+        out.append(f"• Clip {cid} ({posts[0]['display_name']}){hook}: {when}")
+    return out
+
+
 def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     from clips.ingest.storage import free_pct
 
@@ -97,7 +122,8 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     lines.append(
         f"Seit dem letzten Update: {sum(cands.values())} Kandidaten "
         f"(Vorfilter raus {cands.get('rejected_prefilter', 0)}, Redaktion raus {cands.get('rejected_chief', 0)}, "
-        f"Gate/Rechte raus {cands.get('rejected_gate', 0) + cands.get('rejected_rights', 0)}), "
+        f"Gate/Rechte raus {cands.get('rejected_gate', 0) + cands.get('rejected_rights', 0)}, "
+        f"kein Material {cands.get('rejected_media', 0) + cands.get('failed', 0)}), "
         f"{_since_count(conn, 'SELECT COUNT(*) FROM clips WHERE created_at >= ?', since)} Clips, "
         f"{posts.get('posted', 0)} Posts, {posts.get('failed', 0)} fehlgeschlagen, "
         f"{_since_count(conn, 'SELECT COUNT(*) FROM comment_replies WHERE created_at >= ?', since)} Kommentare bearbeitet")
@@ -105,6 +131,7 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     dead = _since_count(conn, "SELECT COUNT(*) FROM jobs WHERE status = 'dead' AND run_at >= ?", since)
     lines.append(f"Jobs erledigt: {done}, abgebrochen: {dead}")
     lines.append(f"Kosten heute: {costs.spent_today_eur(conn, cfg):.2f} € von {cfg.costs.daily_limit_eur:.2f} €")
+    lines += ready_lines(conn, cfg)
     important = hindrances(conn, cfg, since)
     waiting = conn.execute("SELECT COUNT(*) FROM clips WHERE gate_passed = 1 AND approved_by IS NULL").fetchone()[0]
     if waiting:

@@ -339,3 +339,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Rechte unverändert fail-closed: Footage-Fenster der Erlaubnis und Release-Regel prüft die Redaktion je Moment.
 - Nebeneffekt: Fehlt ein Moment im 2-h-Puffer (Neustart), holt die Pipeline ihn aus dem Twitch-VOD.
 - Nicht abgedeckt: Kick (keine offizielle VOD-Liste) und YouTube-VODs.
+
+## 19.11.2026 – Hängende Kandidaten und IShowSpeed-Alarm
+- Stirbt ein Redaktions-Job endgültig (5 Versuche), wird der Kandidat abgeschlossen: `rejected_media` bei MediaMissing, sonst `failed` (`jobs.ON_DEAD`). Vorher blieb er ewig „new“ und tauchte als „hängt in der Warteschlange“ auf.
+- IShowSpeed: kein Mitschnitt seines YouTube-Livestreams, weil keine Erlaubnis dafür besteht. Kampagne 14 deckt nur den Stream vom 06.11. und verbietet andere Streams. Stattdessen meldet der Kampagnen-Monitor neue Speed-Kampagnen hervorgehoben (`monitor.WATCH`), Andy prüft, ob sie Livestreams erlauben.
