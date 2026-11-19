@@ -38,6 +38,13 @@ def parse_duration(text: str) -> int:
     return sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", text or ""))
 
 
+def playable(vod_id: str) -> bool:
+    """Öffentlich abspielbar? Abonnenten-VODs liefern keine Streams."""
+    r = subprocess.run([str(STREAMLINK), f"https://www.twitch.tv/videos/{vod_id}"], capture_output=True, text=True,
+                       timeout=60)
+    return "Available streams" in r.stdout
+
+
 def campaign_streamers(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     """Twitch-Streamer mit bestätigter Kampagnen-Erlaubnis (Mitschnitt erlaubt) in aktiven Kampagnen."""
     return conn.execute(
@@ -86,6 +93,9 @@ def run(conn: sqlite3.Connection, cfg: Config, twitch: TwitchClient) -> list[str
             if sid is None:
                 continue  # läuft noch live → später
             made = []
+            if not playable(v["id"]):
+                moments = []
+                messages.append(f"🚧 VOD von {s['login']} ({start:%d.%m.}) ist nur für Abonnenten – nicht nachholbar.")
             limit = min(25, max(6, round((end - start).total_seconds() / 3600 * PER_VOD_H)))
             for c in moments[:limit]:
                 peak = int(start.timestamp()) + int(c["vod_offset"]) + int(c.get("duration", 30) * 0.6)

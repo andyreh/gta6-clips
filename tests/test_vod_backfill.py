@@ -23,6 +23,14 @@ def _setup(conn, campaign_status="active"):
     return sid
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _playable(monkeypatch):
+    monkeypatch.setattr(vb, "playable", lambda vod_id: True)
+
+
 def _cfg(cfg):
     return cfg.model_copy(update={"ingest": cfg.ingest.model_copy(update={"allow_recorder": True})})
 

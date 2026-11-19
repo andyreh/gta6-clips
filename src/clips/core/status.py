@@ -134,7 +134,7 @@ def hindrances(conn: sqlite3.Connection, cfg: Config, since: str) -> list[str]:
                         "AS err, COUNT(*) n FROM jobs WHERE status = 'dead' AND run_at >= ? GROUP BY 1, 2 "
                         "ORDER BY n DESC LIMIT 4", (since,)).fetchall()
     for r in dead:
-        hint = " (Video schon aus dem Puffer)" if r["err"] == "MediaMissing" else ""
+        hint = " (weder im Puffer noch im VOD)" if r["err"] == "MediaMissing" else ""
         out.append(f"{r['n']}× Job {r['kind']} abgebrochen: {r['err']}{hint}")
     fails: dict[str, int] = {}
     for (gj,) in conn.execute("SELECT gate_json FROM clips WHERE gate_passed = 0 AND created_at >= ?", (since,)):
