@@ -62,11 +62,22 @@ def review_caption(conn: sqlite3.Connection, clip_id: int) -> str:
     return "\n".join(lines)[:1000]
 
 
+def fail_text(conn: sqlite3.Connection, clip_id: int) -> str:
+    """Kurzmeldung, warum ein fertiger Clip am Gate hängen blieb."""
+    row = conn.execute("SELECT c.gate_json, s.display_name FROM clips c JOIN candidates k ON k.id = c.candidate_id "
+                       "JOIN streams st ON st.id = k.stream_id JOIN streamers s ON s.id = st.streamer_id "
+                       "WHERE c.id = ?", (clip_id,)).fetchone()
+    gate = json.loads(row["gate_json"] or "{}") if row else {}
+    why = "; ".join(f"{c['name']}: {c['reason']}" for c in gate.get("checks", []) if c["result"] == "fail")
+    return f"🚧 Clip {clip_id} ({row['display_name'] if row else '?'}) am Gate gestoppt – {why or 'unbekannt'}"
+
+
 def make_handlers(conn: sqlite3.Connection, cfg: Config, send_video: SendVideo, notify) -> dict[str, jobs.Handler]:
     async def gate(payload: dict) -> None:
         clip_id = int(payload["clip_id"])
         result = await asyncio.to_thread(evaluate, conn, cfg, clip_id)
         if result == "fail":
+            await notify(fail_text(conn, clip_id), [])  # Andy will Hindernisse laufend sehen (19.11.)
             return
         if result == "pass" and effective_mode(conn, cfg) == "auto":
             conn.execute("UPDATE clips SET approved_by = 'auto' WHERE id = ?", (clip_id,))

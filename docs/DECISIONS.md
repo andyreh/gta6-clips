@@ -323,3 +323,10 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - YouTube Shorts bis 3 min (offizielle Hilfeseite 15424877, Text nicht direkt lesbar; mehrere Sekundärquellen). TikTok über Zernio 3 s – 10 min. Reels über API bis 15 min. Unser Ziel 18–45 s, hart 8–60 s liegt überall innerhalb.
 - Sicherheitszonen: keine offiziellen Zahlen gefunden → Startwerte aus M7 bleiben Annahme, nach ersten Posts visuell prüfen.
 - Spotlight: nicht MVP, nicht geprüft.
+
+## 19.11.2026 – KI-Verbot der Kampagnen kein Ausschluss mehr; Hindernisse laufend melden
+- Abweichung vom Handoff (Abschnitt Gate, Punkt 10): Kampagnen mit `ai_content_forbidden` werden mitgepostet.
+  Begründung: Das Verbot meint komplett KI-erzeugte Videos; unsere Clips sind echtes Stream-Material, KI hilft nur
+  bei Auswahl, Untertiteln und Hook. Entscheidung Andy, 19.11. Restrisiko: Strike bei strenger Auslegung.
+- Gate-Stopps gehen sofort als „🚧“-Meldung in Telegram; der 2-Stunden-Bericht listet Hindernisse (abgebrochene
+  Jobs, Gate-Gründe, Budget, fehlgeschlagene Posts, hängende Kandidaten, endende Kampagnen, fehlende Erlaubnis).

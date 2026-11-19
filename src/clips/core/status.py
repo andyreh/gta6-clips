@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from zoneinfo import ZoneInfo
 
@@ -104,7 +105,7 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     dead = _since_count(conn, "SELECT COUNT(*) FROM jobs WHERE status = 'dead' AND run_at >= ?", since)
     lines.append(f"Jobs erledigt: {done}, abgebrochen: {dead}")
     lines.append(f"Kosten heute: {costs.spent_today_eur(conn, cfg):.2f} € von {cfg.costs.daily_limit_eur:.2f} €")
-    important = []
+    important = hindrances(conn, cfg, since)
     waiting = conn.execute("SELECT COUNT(*) FROM clips WHERE gate_passed = 1 AND approved_by IS NULL").fetchone()[0]
     if waiting:
         important.append(f"{waiting} Clip(s) warten auf deine Freigabe")
@@ -114,11 +115,58 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     if flags.is_set(conn, flags.STOP) or flags.is_set(conn, flags.PAUSE):
         important.append("Posten ist angehalten (/stop oder /pause)")
     free = free_pct(cfg.data_path)
-    if free < 15:
+    if free < 10:
         important.append(f"Speicher knapp: {free:.0f} % frei")
     if important:
-        lines.append("Wichtig: " + "; ".join(important))
+        lines.append("⚠️ Hindernisse / zu tun:")
+        lines += [f"• {x}" for x in important]
+    else:
+        lines.append("✅ Keine Hindernisse")
     return "\n".join(lines)
+
+
+def hindrances(conn: sqlite3.Connection, cfg: Config, since: str) -> list[str]:
+    """Was Clips gerade verhindert – nur Datenbank, keine KI-Kosten (Andy, 19.11.)."""
+    from clips.editor.pipeline import chief_calls_today
+
+    out = []
+    dead = conn.execute("SELECT kind, substr(COALESCE(last_error, '?'), 1, instr(COALESCE(last_error, '?') || ':', ':') - 1) "
+                        "AS err, COUNT(*) n FROM jobs WHERE status = 'dead' AND run_at >= ? GROUP BY 1, 2 "
+                        "ORDER BY n DESC LIMIT 4", (since,)).fetchall()
+    for r in dead:
+        hint = " (Video schon aus dem Puffer)" if r["err"] == "MediaMissing" else ""
+        out.append(f"{r['n']}× Job {r['kind']} abgebrochen: {r['err']}{hint}")
+    fails: dict[str, int] = {}
+    for (gj,) in conn.execute("SELECT gate_json FROM clips WHERE gate_passed = 0 AND created_at >= ?", (since,)):
+        for c in json.loads(gj or "{}").get("checks", []):
+            if c["result"] == "fail":
+                fails[c["name"]] = fails.get(c["name"], 0) + 1
+    if fails:
+        out.append("Gate gestoppt: " + ", ".join(f"{k} {v}×" for k, v in sorted(fails.items(), key=lambda x: -x[1])))
+    budget = conn.execute("SELECT COUNT(*) FROM candidates WHERE status = 'skipped_budget' AND created_at >= ?",
+                          (since,)).fetchone()[0]
+    if budget:
+        out.append(f"{budget} Kandidaten wegen Budget/Tageslimit übersprungen")
+    if chief_calls_today(conn, cfg) >= cfg.editor.max_chief_calls_per_day:
+        out.append(f"Chefredakteur-Tageslimit ({cfg.editor.max_chief_calls_per_day}) erreicht")
+    spent = costs.spent_today_eur(conn, cfg)
+    if spent >= 0.9 * cfg.costs.daily_limit_eur:
+        out.append(f"KI-Kosten fast am Limit ({spent:.2f} €)")
+    for r in conn.execute("SELECT error, COUNT(*) n FROM posts WHERE status = 'failed' AND "
+                          "COALESCE(posted_at, scheduled_at) >= ? GROUP BY error LIMIT 3", (since,)):
+        out.append(f"{r['n']} Post(s) fehlgeschlagen: {(r['error'] or '?')[:80]}")
+    stuck = conn.execute("SELECT COUNT(*) FROM candidates WHERE status = 'new' AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 hour') "
+                         "AND created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-1 day')").fetchone()[0]
+    if stuck:
+        out.append(f"{stuck} Kandidaten hängen seit über 1 h in der Warteschlange")
+    for r in conn.execute("SELECT id, title, ends_at FROM campaigns WHERE status = 'active' AND ends_at IS NOT NULL "
+                          "AND ends_at <= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '+2 days')"):
+        out.append(f"Kampagne #{r['id']} {r['title'][:30]} endet {r['ends_at'][:10]}")
+    for r in conn.execute("SELECT id, title FROM campaigns c WHERE status = 'active' AND NOT EXISTS (SELECT 1 FROM "
+                          "permissions p WHERE p.campaign_id = c.id AND p.revoked_at IS NULL "
+                          "AND p.confirmed_by_owner_at IS NOT NULL)"):
+        out.append(f"Kampagne #{r['id']} {r['title'][:30]} ohne bestätigte Erlaubnis – wird nicht geclippt")
+    return out
 
 
 def make_report_handlers(conn: sqlite3.Connection, cfg: Config, notify) -> dict:

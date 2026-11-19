@@ -124,14 +124,15 @@ def run_checks(conn: sqlite3.Connection, cfg: Config, clip: sqlite3.Row) -> list
 
     # 10. Kampagnenregeln
     camp = conn.execute("SELECT * FROM campaigns WHERE id = ?", (rules.campaign_id,)).fetchone() if rules.campaign_id else None
-    if camp and camp["ai_content_forbidden"]:
-        out.append(Check("campaign_rules", "fail", "Kampagne verbietet KI-generierte Inhalte – nur melden, nicht posten"))
-    elif "negative_portrayal" in rules.forbidden and risks["negativdarstellung_risk"] >= 0.3:
+    # KI-Verbot der Kampagne meint komplett erzeugte Videos; unsere Clips sind echtes Stream-Material mit KI-Schnitt
+    # (Andy, 19.11.2026) – daher kein Ausschluss mehr, nur Vermerk.
+    ai_note = "KI-Verbot: echtes Material, nur KI-Schnitt" if camp and camp["ai_content_forbidden"] else ""
+    if "negative_portrayal" in rules.forbidden and risks["negativdarstellung_risk"] >= 0.3:
         out.append(Check("campaign_rules", "fail", "Negativdarstellung verboten"))
     elif "logos" in rules.forbidden:
         out.append(Check("campaign_rules", "review", "Kampagne verbietet Logos – bitte Bild prüfen"))
     else:
-        out.append(Check("campaign_rules", "pass", ""))
+        out.append(Check("campaign_rules", "pass", ai_note))
     return out
 
 
