@@ -32,7 +32,16 @@ def acquire(conn: sqlite3.Connection, cfg: Config, cand: sqlite3.Row, stream: sq
     start = datetime.fromtimestamp(cand["t_start"], UTC)
     end = datetime.fromtimestamp(cand["t_end"], UTC)
     if stream["ingest_mode"] in ("recorder", "local_file"):
-        return media.extract(cfg, Path(stream["buffer_dir"]), start, end, out)
+        try:
+            if not stream["buffer_dir"]:
+                raise media.MediaMissing("kein Puffer (VOD-Stream)")
+            return media.extract(cfg, Path(stream["buffer_dir"]), start, end, out)
+        except media.MediaMissing:
+            if stream["ingest_mode"] != "recorder" or stream["platform"] != "twitch":
+                raise
+            from clips.ingest.vod_backfill import fetch_window  # Puffer-Lücke → Moment aus dem VOD
+
+            return fetch_window(conn, cfg, stream, start, end, out, http)
     if stream["ingest_mode"] == "official" and stream["platform"] == "twitch":
         uid = conn.execute("SELECT platform_user_id FROM streamers WHERE id = ?", (stream["streamer_id"],)).fetchone()[0]
         client = EditorClient(cfg, http or httpx.Client(timeout=60), secret("TWITCH_CLIENT_ID"), secret("TWITCH_CLIENT_SECRET"))

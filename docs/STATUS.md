@@ -3,6 +3,7 @@
 Stand: Mi, 18.11.2026, 12 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
+- 19.11.: VOD-Backfill für Twitch (vergangene GTA-6-Streams der Kampagnen-Streamer, Zuschauer-Clips als Signal); Puffer-Lücken aus dem VOD.
 - 19.11.: KI-Verbot der Kampagnen kein Ausschluss mehr (Andy); Gate-Stopps sofort in Telegram, Hindernisse im 2h-Bericht.
 - Block 1: Prüfliste, D1–D7, M0 Fundament (Notbremse abgenommen), M1 Rechte-Register.
 - **M2 Kampagnen-Monitor** (Content Rewards + clyper.io, direkte Links, `./clips campaigns join`).

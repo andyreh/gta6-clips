@@ -330,3 +330,12 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
   bei Auswahl, Untertiteln und Hook. Entscheidung Andy, 19.11. Restrisiko: Strike bei strenger Auslegung.
 - Gate-Stopps gehen sofort als „🚧“-Meldung in Telegram; der 2-Stunden-Bericht listet Hindernisse (abgebrochene
   Jobs, Gate-Gründe, Budget, fehlgeschlagene Posts, hängende Kandidaten, endende Kampagnen, fehlende Erlaubnis).
+
+## 19.11.2026 – Vergangene GTA-6-Streams nachholen (VOD-Backfill)
+- Andy: standardmäßig alle GTA-6-Streams der Kampagnen-Streamer clippen, auch die vor dem Beitritt.
+- Weg: Twitch-VODs (offizielle Helix-API) der Streamer mit bestätigter Kampagnen-Erlaubnis in aktiven Kampagnen,
+  alle 3 h, höchstens 14 Tage zurück und nie vor dem Release. Signal sind die Zuschauer-Clips mit GTA-6-Kategorie
+  und VOD-Position; geladen wird per streamlink nur das Fenster des Moments, nicht das ganze VOD.
+- Rechte unverändert fail-closed: Footage-Fenster der Erlaubnis und Release-Regel prüft die Redaktion je Moment.
+- Nebeneffekt: Fehlt ein Moment im 2-h-Puffer (Neustart), holt die Pipeline ihn aus dem Twitch-VOD.
+- Nicht abgedeckt: Kick (keine offizielle VOD-Liste) und YouTube-VODs.
