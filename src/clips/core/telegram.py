@@ -221,13 +221,28 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
         text, _ = handle_text(conn, update.effective_message.text or "")
         await update.effective_message.reply_text(text)
 
+    async def download(photo, target) -> bool:
+        """Telegram-Dateien laden mit Wiederholung (19.11.: Zeitüberschreitung ließ eine Zusage still verschwinden)."""
+        for attempt in range(3):
+            try:
+                file = await photo.get_file(read_timeout=60, connect_timeout=30)
+                await file.download_to_drive(target, read_timeout=120, connect_timeout=30)
+                return True
+            except TelegramError:
+                log.warning("telegram_download_failed", extra={"attempt": attempt + 1})
+                await asyncio.sleep(3 * (attempt + 1))
+        return False
+
     async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         msg = update.effective_message
         ref = consent.parse_caption(msg.caption)
         if ref:
             target = cfg.data_path / "evidence" / f"consent-{ref[0]}-{ref[1]}-{msg.photo[-1].file_unique_id}.jpg"
             target.parent.mkdir(parents=True, exist_ok=True)
-            await (await msg.photo[-1].get_file()).download_to_drive(target)
+            if not await download(msg.photo[-1], target):
+                await msg.reply_text("Telegram hat den Screenshot nicht geliefert (Zeitüberschreitung). "
+                                     "Bitte noch einmal mit derselben Bildunterschrift schicken.")
+                return
             await msg.reply_text("Zusage erhalten, ich prüfe den Screenshot …")
             if state.get("llm") is None:
                 state["llm"] = LLM(conn, cfg)
@@ -244,7 +259,9 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
         photo = update.effective_message.photo[-1]
         target = cfg.data_path / "evidence" / f"campaign-{cid}-screenshot-{photo.file_unique_id}.jpg"
         target.parent.mkdir(parents=True, exist_ok=True)
-        await (await photo.get_file()).download_to_drive(target)
+        if not await download(photo, target):
+            await update.effective_message.reply_text("Telegram hat den Screenshot nicht geliefert. Bitte noch einmal schicken.")
+            return
         campaign_extract.add_extra(conn, cid, text=update.effective_message.caption, image=str(target))
         jobs.enqueue(conn, "campaigns.extract", {"campaign_id": cid})
         await update.effective_message.reply_text(f"Danke, ich lese Kampagne #{cid} mit dem Screenshot neu ein …")
@@ -254,6 +271,17 @@ def build_app(cfg: Config, conn: sqlite3.Connection, token: str, chat_id: int) -
     app.add_handler(CallbackQueryHandler(on_callback))
     app.add_handler(MessageHandler(owner & filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(owner & filters.PHOTO, on_photo))
+
+    async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+        log.error("telegram_handler_failed", exc_info=context.error)
+        if isinstance(update, Update) and update.effective_chat and update.effective_chat.id == chat_id:
+            try:
+                await context.bot.send_message(chat_id=chat_id, text=f"⚠️ Das hat nicht geklappt ({type(context.error).__name__}). "
+                                               "Bitte noch einmal versuchen.")
+            except TelegramError:
+                pass
+
+    app.add_error_handler(on_error)
     if app.job_queue is not None:
         app.job_queue.run_daily(
             daily_report, time=time(hour=cfg.telegram.daily_report_hour, tzinfo=ZoneInfo(cfg.timezone))

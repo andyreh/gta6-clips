@@ -343,3 +343,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ## 19.11.2026 – Hängende Kandidaten und IShowSpeed-Alarm
 - Stirbt ein Redaktions-Job endgültig (5 Versuche), wird der Kandidat abgeschlossen: `rejected_media` bei MediaMissing, sonst `failed` (`jobs.ON_DEAD`). Vorher blieb er ewig „new“ und tauchte als „hängt in der Warteschlange“ auf.
 - IShowSpeed: kein Mitschnitt seines YouTube-Livestreams, weil keine Erlaubnis dafür besteht. Kampagne 14 deckt nur den Stream vom 06.11. und verbietet andere Streams. Stattdessen meldet der Kampagnen-Monitor neue Speed-Kampagnen hervorgehoben (`monitor.WATCH`), Andy prüft, ob sie Livestreams erlauben.
+
+## 19.11.2026 – Erste direkte Zusage (Marvin, marv_livee)
+- Zusage per Instagram-DM, Screenshot als Nachweis. Eingetragen als `direct_written`, DE, TikTok/YouTube/Instagram, Ingest official+recorder, Credit „twitch.tv/marv_livee“, Verbot negative_portrayal. Seine Bedingung „keine Long-Form“ ist durch Kurzclips erfüllt (Zusammenschnitte aus). Andy hat die Aktivierung in der Session verlangt.
+- VOD-Backfill gilt auch für schriftliche Zusagen, nicht nur für Kampagnen.

@@ -46,12 +46,13 @@ def playable(vod_id: str) -> bool:
 
 
 def campaign_streamers(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    """Twitch-Streamer mit bestätigter Kampagnen-Erlaubnis (Mitschnitt erlaubt) in aktiven Kampagnen."""
+    """Twitch-Streamer mit bestätigter Erlaubnis (Mitschnitt erlaubt): aktive Kampagnen und schriftliche Zusagen."""
     return conn.execute(
         "SELECT DISTINCT s.id, s.login, s.platform_user_id, s.language, p.id AS permission_id, p.footage_from "
-        "FROM permissions p JOIN campaigns c ON c.id = p.campaign_id JOIN streamers s ON s.id = p.streamer_id "
-        "WHERE p.kind = 'campaign' AND p.revoked_at IS NULL AND p.confirmed_by_owner_at IS NOT NULL "
-        "AND c.status = 'active' AND s.platform = 'twitch' AND p.ingest_modes LIKE '%recorder%' "
+        "FROM permissions p LEFT JOIN campaigns c ON c.id = p.campaign_id JOIN streamers s ON s.id = p.streamer_id "
+        "WHERE ((p.kind = 'campaign' AND c.status = 'active') OR p.kind = 'direct_written') "
+        "AND p.revoked_at IS NULL AND p.confirmed_by_owner_at IS NOT NULL "
+        "AND s.platform = 'twitch' AND p.ingest_modes LIKE '%recorder%' "
         "AND s.platform_user_id IS NOT NULL").fetchall()
 
 
