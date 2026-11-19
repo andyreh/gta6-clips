@@ -1,3 +1,5 @@
+import pytest
+
 from clips.ingest import vod_backfill as vb
 from clips.rights import registry
 
@@ -22,8 +24,6 @@ def _setup(conn, campaign_status="active"):
     conn.execute("UPDATE permissions SET confirmed_by_owner_at = '2026-11-18T00:00:00Z' WHERE id = ?", (pid,))
     return sid
 
-
-import pytest
 
 
 @pytest.fixture(autouse=True)
