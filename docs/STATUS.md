@@ -3,6 +3,7 @@
 Stand: Mi, 18.11.2026, 12 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
+- 19.11., 13:15: **Kampagne 313** (Vyro, „GTA VI YouTube Livestream“, 3 $/1.000 Views, TikTok+IG EN) aktiv, Erlaubnis #20: nur Material aus dem frame.io-Ordner von Team Vyro (41 Replays, 5,95 GB), Pflicht-Hashtag #launchdayonYT, Werbekennzeichnung. Wartet darauf, dass Andy die Dateien in `data/inbox/kampagne-313/` legt (automatischer Abruf über die frame.io-API ist gesperrt).
 - 19.11., 13 Uhr: **Erste direkte Zusage**: Marvin (twitch:marv_livee, Partner) per Instagram-DM, Erlaubnis #19 aktiv (DE, TikTok/Shorts/Reels, Kanalname sichtbar, keine Long-Form). Seine Live-Streams werden verfolgt, VOD-Backfill gilt jetzt auch für schriftliche Zusagen (1 Moment aus dem GTA-Stream vom 18.11.). Telegram: Screenshot-Download mit Wiederholung, Fehlermeldung statt stillem Abbruch.
 - 19.11., 12 Uhr: campaigns.poll-Absturz behoben (Vyro-Status „active“), dadurch kam Vyro-Treffer #313 „GTA VI YouTube Livestream“ nie an. Gescheiterte Redaktions-Jobs schließen den Kandidaten ab („kein Material“) statt ihn hängen zu lassen; 38 hängende Kandidaten neu eingestellt, 14 Bobby-Kandidaten (Abo-VOD) abgeschlossen. 2h-Bericht zeigt „📦 Bereit zum Posten“ mit Clip, Plattform und Uhrzeit. Neue IShowSpeed-Kampagnen werden mit 🚨 gemeldet. 165 Tests grün.
 - 19.11.: VOD-Backfill für Twitch (vergangene GTA-6-Streams der Kampagnen-Streamer, Zuschauer-Clips als Signal); Puffer-Lücken aus dem VOD.

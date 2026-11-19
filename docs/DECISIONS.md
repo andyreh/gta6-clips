@@ -347,3 +347,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ## 19.11.2026 – Erste direkte Zusage (Marvin, marv_livee)
 - Zusage per Instagram-DM, Screenshot als Nachweis. Eingetragen als `direct_written`, DE, TikTok/YouTube/Instagram, Ingest official+recorder, Credit „twitch.tv/marv_livee“, Verbot negative_portrayal. Seine Bedingung „keine Long-Form“ ist durch Kurzclips erfüllt (Zusammenschnitte aus). Andy hat die Aktivierung in der Session verlangt.
 - VOD-Backfill gilt auch für schriftliche Zusagen, nicht nur für Kampagnen.
+
+## 19.11.2026 – Kampagne 313 nur mit frame.io-Material
+- Andy: Für Kampagne 313 ausschließlich den frame.io-Ordner der Kampagne nutzen, keinen Mitschnitt des YouTube-Streams. Erlaubnis #20 (local_file, TikTok/IG, EN, #launchdayonYT, Werbung).
+- Kein Download über die interne frame.io-GraphQL-Schnittstelle (Sicherheitsprüfung hat das abgelehnt). Andy lädt über „Alle herunterladen“ und legt die MP4s in `data/inbox/kampagne-313/`; der Eingang übernimmt automatisch.
