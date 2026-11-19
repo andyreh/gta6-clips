@@ -81,7 +81,7 @@ def test_llm_blocks_opus_and_budget(conn, cfg):
     with pytest.raises(costs.ModelNotAllowed):
         LLM(conn, cfg, FakeClient([])).structured(model="claude-opus-5-5", purpose="chief", system="", content=[],
                                                   schema={}, out=Prefilter)
-    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=10)
+    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=costs.daily_limit(cfg) / cfg.costs.usd_to_eur + 1)
     with pytest.raises(BudgetExceeded):
         LLM(conn, cfg, FakeClient([])).structured(model="claude-sonnet-5-5", purpose="chief", system="", content=[],
                                                   schema={}, out=Prefilter)

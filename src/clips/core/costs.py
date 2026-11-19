@@ -133,12 +133,26 @@ def spent_today_eur(conn: sqlite3.Connection, cfg: Config, now: datetime | None 
     return float(row["s"])
 
 
+def daily_limit(cfg: Config, now: datetime | None = None) -> float:
+    """Tageslimit in €; ein befristetes boost_limit_eur gilt bis einschließlich boost_until (Ortszeit)."""
+    c = cfg.costs
+    today = (now or utcnow()).astimezone(ZoneInfo(cfg.timezone)).date()
+    if c.boost_limit_eur is not None and c.boost_until is not None and today <= c.boost_until:
+        return c.boost_limit_eur
+    return c.daily_limit_eur
+
+
+def chief_call_cap(cfg: Config, now: datetime | None = None) -> int:
+    """Obergrenze Chefredakteur-Aufrufe, mitwachsend mit dem befristeten Limit."""
+    return round(cfg.editor.max_chief_calls_per_day * daily_limit(cfg, now) / cfg.costs.daily_limit_eur)
+
+
 def may_spend(
     conn: sqlite3.Connection, cfg: Config, purpose: str, now: datetime | None = None
 ) -> bool:
     """Ab dem Tageslimit nur noch Vorfilter; ab dem 1,5-fachen gar nichts mehr."""
     spent = spent_today_eur(conn, cfg, now)
-    limit = cfg.costs.daily_limit_eur
+    limit = daily_limit(cfg, now)
     if purpose == "prefilter":
         return spent < limit * PREFILTER_HARD_FACTOR
     return spent < limit

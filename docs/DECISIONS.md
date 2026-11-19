@@ -355,3 +355,6 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ## 19.11.2026 – Instagram statt Mail; kurze Footage-Dateien
 - Andy: Instagram-DMs wirken bei deutschen Streamern besser als Mails. Alle Mail-Kontakte ohne Antwort bekommen eine DM-Karte (Profil-Link + Text) in Telegram; Andy schreibt selbst (keine automatischen DMs).
 - Footage-Dateien bis 3 Minuten (vorgeschnittene Replays) gehen als ein Kandidat über die ganze Datei an die Redaktion; Fenster enden nie hinter dem Dateiende.
+
+## 19.11.2026 – Claude-Limit 10 € für drei Tage
+- Andy: Tageslimit für die nächsten drei Tage 10 €. Umgesetzt als befristete Erhöhung bis einschließlich 21.11. (Ortszeit), danach greift wieder `daily_limit_eur` 5,50 € ohne Handgriff. Die Obergrenze der Chefredakteur-Aufrufe skaliert im gleichen Verhältnis.

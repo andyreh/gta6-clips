@@ -3,6 +3,7 @@
 Stand: Mi, 18.11.2026, 12 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt
+- 19.11., 16 Uhr: Claude-Tageslimit befristet auf 10 € (19.–21.11., `costs.boost_limit_eur`/`boost_until`), danach automatisch wieder 5,50 €; Chefredakteur-Obergrenze wächst mit (455 statt 250 Aufrufe). Das 5,50-€-Limit war heute um 15:45 erreicht. Pipeline neu gestartet, 166 Tests grün.
 - 19.11., 14 Uhr: Kampagne 313: 41 Replays im Eingang; Kandidatenfenster werden am Dateiende begrenzt (8 waren „kein Material“), kurze Dateien (≤ 3 min) gehen als Ganzes an die Redaktion (25 neu). Instagram-Nachfass: 65 DM-Karten mit Profil-Link per Telegram für alle Mail-Kontakte ohne Antwort (`data/outreach/instagram-dm-2026-11-19.csv`), 10 ohne verlinktes Instagram.
 - 19.11., 13:15: **Kampagne 313** (Vyro, „GTA VI YouTube Livestream“, 3 $/1.000 Views, TikTok+IG EN) aktiv, Erlaubnis #20: nur Material aus dem frame.io-Ordner von Team Vyro (41 Replays, 5,95 GB), Pflicht-Hashtag #launchdayonYT, Werbekennzeichnung. Wartet darauf, dass Andy die Dateien in `data/inbox/kampagne-313/` legt (automatischer Abruf über die frame.io-API ist gesperrt).
 - 19.11., 13 Uhr: **Erste direkte Zusage**: Marvin (twitch:marv_livee, Partner) per Instagram-DM, Erlaubnis #19 aktiv (DE, TikTok/Shorts/Reels, Kanalname sichtbar, keine Long-Form). Seine Live-Streams werden verfolgt, VOD-Backfill gilt jetzt auch für schriftliche Zusagen (1 Moment aus dem GTA-Stream vom 18.11.). Telegram: Screenshot-Download mit Wiederholung, Fehlermeldung statt stillem Abbruch.

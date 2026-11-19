@@ -157,7 +157,7 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
                      f"Vorfilter-Schätzung {pf.rough_score} unter {cfg.editor.prefilter_min_score}: {pf.reason}")
                 return "rejected_prefilter"
 
-        if chief_calls_today(conn, cfg) >= cfg.editor.max_chief_calls_per_day:
+        if chief_calls_today(conn, cfg) >= costs.chief_call_cap(cfg):
             _set(conn, cid, "skipped_budget", "Tagesobergrenze Chefredakteur erreicht")
             return "skipped_budget"
         payload = {

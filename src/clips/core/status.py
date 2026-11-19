@@ -22,7 +22,7 @@ def status_text(conn: sqlite3.Connection, cfg: Config) -> str:
     active = sum(1 for p in registry.list_permissions(conn) if registry.permission_state(p) == "aktiv")
     return "\n".join([
         f"Modus: {'auto' if flags.is_set(conn, MODE_AUTO_FLAG) else cfg.mode} · Posten: {posting}",
-        f"Kosten heute: {spent:.2f} € von {cfg.costs.daily_limit_eur:.2f} €",
+        f"Kosten heute: {spent:.2f} € von {costs.daily_limit(cfg):.2f} €",
         f"Aktive Erlaubnisse: {active}",
         "Jobs: " + (", ".join(f"{k} {v}" for k, v in sorted(jobs.items())) or "keine"),
         f"Mitschnitt (recorder): {'an' if cfg.ingest.allow_recorder else 'aus'}",
@@ -130,7 +130,7 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
     done = _since_count(conn, "SELECT COUNT(*) FROM jobs WHERE status = 'done' AND run_at >= ?", since)
     dead = _since_count(conn, "SELECT COUNT(*) FROM jobs WHERE status = 'dead' AND run_at >= ?", since)
     lines.append(f"Jobs erledigt: {done}, abgebrochen: {dead}")
-    lines.append(f"Kosten heute: {costs.spent_today_eur(conn, cfg):.2f} € von {cfg.costs.daily_limit_eur:.2f} €")
+    lines.append(f"Kosten heute: {costs.spent_today_eur(conn, cfg):.2f} € von {costs.daily_limit(cfg):.2f} €")
     lines += ready_lines(conn, cfg)
     important = hindrances(conn, cfg, since)
     waiting = conn.execute("SELECT COUNT(*) FROM clips WHERE gate_passed = 1 AND approved_by IS NULL").fetchone()[0]
@@ -174,10 +174,10 @@ def hindrances(conn: sqlite3.Connection, cfg: Config, since: str) -> list[str]:
                           (since,)).fetchone()[0]
     if budget:
         out.append(f"{budget} Kandidaten wegen Budget/Tageslimit übersprungen")
-    if chief_calls_today(conn, cfg) >= cfg.editor.max_chief_calls_per_day:
-        out.append(f"Chefredakteur-Tageslimit ({cfg.editor.max_chief_calls_per_day}) erreicht")
+    if chief_calls_today(conn, cfg) >= costs.chief_call_cap(cfg):
+        out.append(f"Chefredakteur-Tageslimit ({costs.chief_call_cap(cfg)}) erreicht")
     spent = costs.spent_today_eur(conn, cfg)
-    if spent >= 0.9 * cfg.costs.daily_limit_eur:
+    if spent >= 0.9 * costs.daily_limit(cfg):
         out.append(f"KI-Kosten fast am Limit ({spent:.2f} €)")
     for r in conn.execute("SELECT error, COUNT(*) n FROM posts WHERE status = 'failed' AND "
                           "COALESCE(posted_at, scheduled_at) >= ? GROUP BY error LIMIT 3", (since,)):

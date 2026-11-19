@@ -8,7 +8,7 @@ from datetime import date
 
 import httpx
 
-from clips.core import jobs
+from clips.core import costs, jobs
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.editor import pipeline
@@ -26,7 +26,7 @@ def make_handlers(conn: sqlite3.Connection, cfg: Config, notify, http: httpx.Cli
         if result == "skipped_budget":
             if state["budget_warned_day"] != date.today():
                 state["budget_warned_day"] = date.today()
-                await notify(f"Tageslimit für Claude erreicht ({cfg.costs.daily_limit_eur:.2f} €): "
+                await notify(f"Tageslimit für Claude erreicht ({costs.daily_limit(cfg):.2f} €): "
                              "Kandidaten werden heute nur noch vorgefiltert.", [])
 
     return {EDITOR_JOB: candidate}

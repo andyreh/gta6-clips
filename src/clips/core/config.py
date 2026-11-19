@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -95,6 +95,8 @@ class PacingCfg(_Strict):
 class CostsCfg(_Strict):
     daily_limit_eur: float = 3.0
     usd_to_eur: float = 0.92
+    boost_limit_eur: float | None = None  # befristet höheres Tageslimit
+    boost_until: date | None = None  # letzter Tag (Ortszeit) mit boost_limit_eur
 
 
 class StorageCfg(_Strict):

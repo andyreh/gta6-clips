@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from clips.core import costs, flags, jobs
 from clips.core.db import open_db
@@ -130,6 +130,7 @@ def test_groq_min_billing():
 
 
 def test_budget_brake(conn, cfg):
+    cfg.costs.boost_limit_eur = None  # befristete Erhöhung aus config.yaml hier ausblenden
     now = datetime(2026, 11, 20, 12, tzinfo=UTC)
     assert costs.may_spend(conn, cfg, "chief", now)
     limit = cfg.costs.daily_limit_eur
@@ -234,3 +235,10 @@ async def test_dead_job_runs_cleanup(conn):
     finally:
         jobs.ON_DEAD.pop("boom2")
     assert seen == [(3, "RuntimeError: weg")]
+
+
+def test_budget_boost_expires(cfg):
+    cfg.costs.boost_limit_eur, cfg.costs.boost_until = 10.0, date(2026, 11, 21)
+    assert costs.daily_limit(cfg, datetime(2026, 11, 21, 22, tzinfo=UTC)) == 10.0  # 23 Uhr Ortszeit, noch drin
+    assert costs.daily_limit(cfg, datetime(2026, 11, 21, 23, 30, tzinfo=UTC)) == cfg.costs.daily_limit_eur
+    assert costs.chief_call_cap(cfg, datetime(2026, 11, 20, 12, tzinfo=UTC)) > cfg.editor.max_chief_calls_per_day
