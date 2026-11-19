@@ -242,3 +242,21 @@ def test_budget_boost_expires(cfg):
     assert costs.daily_limit(cfg, datetime(2026, 11, 21, 22, tzinfo=UTC)) == 10.0  # 23 Uhr Ortszeit, noch drin
     assert costs.daily_limit(cfg, datetime(2026, 11, 21, 23, 30, tzinfo=UTC)) == cfg.costs.daily_limit_eur
     assert costs.chief_call_cap(cfg, datetime(2026, 11, 20, 12, tzinfo=UTC)) > cfg.editor.max_chief_calls_per_day
+
+
+async def test_job_lanes_and_timeout(conn):
+    import asyncio
+
+    async def hang(_payload):
+        await asyncio.sleep(5)
+
+    ran = []
+    handlers = {"editor.candidate": hang, "ingest.sync": lambda p: ran.append("sync")}
+    jobs.enqueue(conn, "editor.candidate", {"candidate_id": 1}, datetime(2026, 1, 1, tzinfo=UTC))
+    jobs.enqueue(conn, "ingest.sync", {})
+    heavy = frozenset({"editor.candidate"})
+    assert await jobs.run_one(conn, handlers, exclude=heavy)  # leichte Spur überspringt den älteren Redaktions-Job
+    assert ran == ["sync"]
+    assert await jobs.run_one(conn, handlers, kinds=heavy, timeout_s=0.05)
+    row = conn.execute("SELECT status, last_error FROM jobs WHERE kind = 'editor.candidate'").fetchone()
+    assert row["status"] == "pending" and "länger als" in row["last_error"]

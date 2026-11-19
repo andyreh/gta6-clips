@@ -39,13 +39,23 @@ def ensure_scheduled(conn: sqlite3.Connection, kind: str, run_at: datetime | Non
     return enqueue(conn, kind, {}, run_at)
 
 
-def claim_next(conn: sqlite3.Connection, now: datetime | None = None) -> sqlite3.Row | None:
-    """Holt atomar den ältesten fälligen Job und markiert ihn als laufend."""
+def _lane_sql(kinds: frozenset[str] | None, exclude: frozenset[str] | None) -> tuple[str, list[str]]:
+    if kinds:
+        return f" AND kind IN ({','.join('?' * len(kinds))})", sorted(kinds)
+    if exclude:
+        return f" AND kind NOT IN ({','.join('?' * len(exclude))})", sorted(exclude)
+    return "", []
+
+
+def claim_next(conn: sqlite3.Connection, now: datetime | None = None, kinds: frozenset[str] | None = None,
+               exclude: frozenset[str] | None = None) -> sqlite3.Row | None:
+    """Holt atomar den ältesten fälligen Job (optional nur bestimmte Arten) und markiert ihn als laufend."""
+    lane, args = _lane_sql(kinds, exclude)
     return conn.execute(
         "UPDATE jobs SET status = ?, attempts = attempts + 1 "
-        "WHERE id = (SELECT id FROM jobs WHERE status = ? AND run_at <= ? ORDER BY run_at, id LIMIT 1) "
+        f"WHERE id = (SELECT id FROM jobs WHERE status = ? AND run_at <= ?{lane} ORDER BY run_at, id LIMIT 1) "
         "RETURNING *",
-        (RUNNING, PENDING, iso(now or utcnow())),
+        (RUNNING, PENDING, iso(now or utcnow()), *args),
     ).fetchone()
 
 
@@ -84,8 +94,11 @@ async def run_one(
     handlers: dict[str, Handler],
     max_attempts: int = 5,
     backoff_base_s: float = 30,
+    kinds: frozenset[str] | None = None,
+    exclude: frozenset[str] | None = None,
+    timeout_s: float | None = None,
 ) -> bool:
-    job = claim_next(conn)
+    job = claim_next(conn, kinds=kinds, exclude=exclude)
     if job is None:
         return False
     handler = handlers.get(job["kind"])
@@ -94,7 +107,10 @@ async def run_one(
             raise LookupError(f"kein Handler für Job-Art {job['kind']}")
         result = handler(json.loads(job["payload"] or "{}"))
         if asyncio.iscoroutine(result):
-            await result
+            try:  # ein hängender Job (z. B. nach dem Ruhezustand) darf die Warteschlange nicht blockieren
+                await asyncio.wait_for(result, timeout_s)
+            except TimeoutError:
+                raise TimeoutError(f"Job lief länger als {timeout_s:.0f} s") from None
         complete(conn, job["id"])
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
@@ -115,9 +131,15 @@ async def worker(
     max_attempts: int = 5,
     backoff_base_s: float = 30,
     stop_event: asyncio.Event | None = None,
+    kinds: frozenset[str] | None = None,
+    exclude: frozenset[str] | None = None,
+    timeout_s: float | None = None,
+    recover: bool = True,
 ) -> None:
-    recover_running(conn)
+    """Arbeitet fällige Jobs ab; mit kinds/exclude als eigene Spur (mehrere Worker parallel, dann recover=False)."""
+    if recover:
+        recover_running(conn)
     while not (stop_event and stop_event.is_set()):
-        worked = await run_one(conn, handlers, max_attempts, backoff_base_s)
+        worked = await run_one(conn, handlers, max_attempts, backoff_base_s, kinds, exclude, timeout_s)
         if not worked:
             await asyncio.sleep(poll_interval_s)

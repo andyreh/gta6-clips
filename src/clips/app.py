@@ -109,15 +109,18 @@ async def run(cfg: Config) -> None:
         youtube_watch.schedule(conn)
         vod_backfill.schedule(conn)
         radar.schedule(conn, cfg)
-        worker = asyncio.create_task(
-            jobs.worker(
-                conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts,
-                cfg.jobs.backoff_base_s, stop_event,
-            )
-        )
+        jobs.recover_running(conn)
+        heavy = frozenset(cfg.jobs.heavy_kinds)
+        workers = [
+            asyncio.create_task(jobs.worker(
+                conn, handlers, cfg.jobs.poll_interval_s, cfg.jobs.max_attempts, cfg.jobs.backoff_base_s, stop_event,
+                timeout_s=cfg.jobs.timeout_s, recover=False, **lane,
+            ))
+            for lane in ({"kinds": heavy}, {"exclude": heavy})
+        ]
         await stop_event.wait()
         log.info("stopping")
-        await worker
+        await asyncio.gather(*workers)
         await chat.stop()
         counter.flush(conn)
         await recorder.stop_all(conn)

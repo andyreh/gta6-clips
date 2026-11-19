@@ -358,3 +358,8 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 
 ## 19.11.2026 – Claude-Limit 10 € für drei Tage
 - Andy: Tageslimit für die nächsten drei Tage 10 €. Umgesetzt als befristete Erhöhung bis einschließlich 21.11. (Ortszeit), danach greift wieder `daily_limit_eur` 5,50 € ohne Handgriff. Die Obergrenze der Chefredakteur-Aufrufe skaliert im gleichen Verhältnis.
+
+## 20.11.2026 – Mehr Output: Schwellen 60/50, zwei Job-Spuren
+- Andy: „Qualitätsstufe einen Ticken runter, mehr Output“. Chefredakteur-Schwelle 70 → 60 (eigene Streams), 60 → 50 (Kampagnen), Vorfilter 45 → 40. Freigabe in Telegram bleibt.
+- Rückwirkend nur Kandidaten seit Release, deren Absage laut Begründung allein an der alten Schwelle lag (keine Cutscene/Spoiler/fehlendes Gameplay); Nachprüfung im Code, ohne neue KI-Aufrufe.
+- Job-Runner: schwere Jobs (Redaktion, Rendern) laufen in einer eigenen Spur, alles andere parallel; jeder Job hat 30 min Zeitlimit, damit ein hängender Job (z. B. nach dem Ruhezustand) nichts mehr blockiert.

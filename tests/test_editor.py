@@ -173,9 +173,9 @@ def test_prefilter_score_below_cutoff_skips_chief(conn, cfg, ff, tmp_path, monke
     cid = _candidate(conn, cfg, ff, tmp_path)
     words = {"words": [{"w": w, "s": 1 + i * 0.4, "e": 1.3 + i * 0.4} for i, w in enumerate("na gut dann halt".split())]}
     monkeypatch.setattr(pipeline.asr, "transcribe", lambda *a, **k: words)
-    assert cfg.editor.prefilter_min_score == 45
+    cutoff = cfg.editor.prefilter_min_score
     fc = FakeClient([{"keep": True, "rough_score": 30, "reason": "eher Gerede"}])
     with httpx.Client() as http:
         assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), http) == "rejected_prefilter"
     assert len(fc.calls) == 1  # kein teurer Chefredakteur-Aufruf
-    assert "unter 45" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]
+    assert f"unter {cutoff}" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]

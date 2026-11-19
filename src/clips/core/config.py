@@ -160,6 +160,9 @@ class JobsCfg(_Strict):
     max_attempts: int = 5
     backoff_base_s: float = 30
     poll_interval_s: float = 2
+    timeout_s: float = 1800  # danach gilt ein Job als hängend und wird neu versucht
+    # Schwere Jobs (Redaktion, Rendern) laufen in einer eigenen Spur, damit Einlesen und Signale nie warten
+    heavy_kinds: list[str] = ["editor.candidate", "render.candidate"]
 
 
 class Config(_Strict):
