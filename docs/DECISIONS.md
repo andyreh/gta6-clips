@@ -351,3 +351,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ## 19.11.2026 – Kampagne 313 nur mit frame.io-Material
 - Andy: Für Kampagne 313 ausschließlich den frame.io-Ordner der Kampagne nutzen, keinen Mitschnitt des YouTube-Streams. Erlaubnis #20 (local_file, TikTok/IG, EN, #launchdayonYT, Werbung).
 - Kein Download über die interne frame.io-GraphQL-Schnittstelle (Sicherheitsprüfung hat das abgelehnt). Andy lädt über „Alle herunterladen“ und legt die MP4s in `data/inbox/kampagne-313/`; der Eingang übernimmt automatisch.
+
+## 19.11.2026 – Instagram statt Mail; kurze Footage-Dateien
+- Andy: Instagram-DMs wirken bei deutschen Streamern besser als Mails. Alle Mail-Kontakte ohne Antwort bekommen eine DM-Karte (Profil-Link + Text) in Telegram; Andy schreibt selbst (keine automatischen DMs).
+- Footage-Dateien bis 3 Minuten (vorgeschnittene Replays) gehen als ein Kandidat über die ganze Datei an die Redaktion; Fenster enden nie hinter dem Dateiende.

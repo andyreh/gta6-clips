@@ -28,6 +28,7 @@ SETTLE_S = 60  # Datei erst nehmen, wenn sie eine Minute nicht mehr gewachsen is
 # Footage hat nur das Lautheitssignal; bei 1,5 blieben aus drei Stunden nur 5 Spitzen übrig.
 # Die stärksten (bis max_candidates) gehen an die Redaktion, die aussortiert.
 FOOTAGE_MIN_SCORE = 1.0
+SHORT_FILE_S = 180  # Kampagnen-Replays (Kampagne 313: 50–120 s) haben keinen Vorlauf für die Spitzensuche
 
 
 def root(cfg: Config) -> Path:
@@ -55,6 +56,10 @@ def analyze(conn: sqlite3.Connection, cfg: Config, stream_id: int, max_candidate
     audio.process_new_segments(conn, cfg, stream_id, Path(stream["buffer_dir"]), include_last=True)
     start = int(parse_iso(stream["started_at"]).timestamp())
     end = int(parse_iso(stream["ended_at"]).timestamp())
+    if end - start <= SHORT_FILE_S:  # vorgeschnittenes Replay: ganze Datei an die Redaktion, sie wählt den Ausschnitt
+        cid = add_candidate(conn, cfg, stream_id, start, (start + end) // 2, FOOTAGE_MIN_SCORE, {"kurze_datei": 1.0},
+                            window=(start - (start + end) // 2, end - (start + end) // 2))
+        return [cid] if cid else []
     _before, after = cfg.signals.window
     peaks = fuse.detect_range(conn, cfg, stream_id, start + cfg.signals.min_history_s, end - after,
                              min_score=FOOTAGE_MIN_SCORE)
@@ -69,11 +74,16 @@ def add_candidate(conn: sqlite3.Connection, cfg: Config, stream_id: int, stream_
                     (stream_id, peak_t, cfg.signals.min_peak_gap_s)).fetchone():
         return None
     before, after = window or cfg.signals.window
-    s0 = max(peak_t + before, stream_start)
+    s0, e0 = max(peak_t + before, stream_start), peak_t + after
+    ended = conn.execute("SELECT ended_at FROM streams WHERE id = ?", (stream_id,)).fetchone()
+    if ended and ended[0]:  # kurze Dateien (z. B. 90-s-Replays): Fenster nicht über das Dateiende hinaus
+        end = int(parse_iso(ended[0]).timestamp())
+        if e0 > end:
+            s0, e0 = max(stream_start, s0 - (e0 - end)), end
     cid = conn.execute(
         "INSERT INTO candidates (stream_id, t_start, t_end, wall_start, signals_json, fused_score, status, peak_t, "
         "created_at) VALUES (?,?,?,?,?,?,'new',?,?)",
-        (stream_id, s0, peak_t + after, iso(datetime.fromtimestamp(s0, UTC)), json.dumps(parts, ensure_ascii=False),
+        (stream_id, s0, e0, iso(datetime.fromtimestamp(s0, UTC)), json.dumps(parts, ensure_ascii=False),
          score, peak_t, iso(utcnow())),
     ).lastrowid
     jobs.enqueue(conn, EDITOR_JOB, {"candidate_id": cid})
