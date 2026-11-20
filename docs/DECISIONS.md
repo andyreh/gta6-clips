@@ -363,3 +363,7 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Andy: „Qualitätsstufe einen Ticken runter, mehr Output“. Chefredakteur-Schwelle 70 → 60 (eigene Streams), 60 → 50 (Kampagnen), Vorfilter 45 → 40. Freigabe in Telegram bleibt.
 - Rückwirkend nur Kandidaten seit Release, deren Absage laut Begründung allein an der alten Schwelle lag (keine Cutscene/Spoiler/fehlendes Gameplay); Nachprüfung im Code, ohne neue KI-Aufrufe.
 - Job-Runner: schwere Jobs (Redaktion, Rendern) laufen in einer eigenen Spur, alles andere parallel; jeder Job hat 30 min Zeitlimit, damit ein hängender Job (z. B. nach dem Ruhezustand) nichts mehr blockiert.
+
+## 20.11.2026 – Sieben Instagram-Zusagen, deutscher Kanal
+- Andy hat die Zusagen als Screenshots in der Session geschickt und die Aufnahme verlangt. Eingetragen wie Marvin: direct_written, DE, alle drei Plattformen, Ingest official+recorder, Verbot negative_portrayal. Wer keine Editor-Rolle gibt (Mitra, Floyd), wird per Mitschnitt geclippt; das deckt die Zusage („Clips gehen ja auch ohne“).
+- MØSSI: „immer verlinken“ ist über den Pflicht-Credit (Kanalname im Bild, Link in der Beschreibung) erfüllt.
