@@ -63,6 +63,8 @@ class EditorCfg(_Strict):
     max_chief_calls_per_day: int = 60
     # Chefredakteur (Sonnet, ~2 Cent) nur ab dieser Vorfilter-Schätzung (Haiku). Am 18.11. kam kein Kandidat unter 60 durch.
     prefilter_min_score: int = 0
+    # Haiku prüft die Standbilder vor Sonnet auf sichtbares GTA-Gameplay (20.11.)
+    visual_check: bool = True
 
 
 class GateCfg(_Strict):
@@ -97,6 +99,8 @@ class CostsCfg(_Strict):
     usd_to_eur: float = 0.92
     boost_limit_eur: float | None = None  # befristet höheres Tageslimit
     boost_until: date | None = None  # letzter Tag (Ortszeit) mit boost_limit_eur
+    extra_eur: dict[date, float] = {}  # einmaliger Zuschlag auf das Tageslimit je Tag (Ortszeit)
+    warn_at: list[float] = [0.5, 0.75, 0.9, 1.0]  # Telegram-Warnstufen als Anteil des Tageslimits
 
 
 class StorageCfg(_Strict):

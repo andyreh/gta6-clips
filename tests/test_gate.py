@@ -14,7 +14,7 @@ from clips.gate import jobs as gate_jobs
 from clips.render import jobs as render_jobs
 from clips.rights import registry
 
-from test_editor import FakeClient, _candidate, decision
+from test_editor import VIS_OK, FakeClient, _candidate, decision
 
 NO_FACE = {"facecam": {"found": False, "x": 0, "y": 0, "w": 0, "h": 0}, "chat": {"found": False, "x": 0, "y": 0, "w": 0, "h": 0}}
 
@@ -30,7 +30,7 @@ def ff(cfg):
 def _clip(conn, cfg, ff, tmp_path, transcript=None, **over):
     cid = _candidate(conn, cfg, ff, tmp_path)
     with httpx.Client() as http:
-        assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, FakeClient([decision(**over)])), http) == "approved_for_render"
+        assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, FakeClient([VIS_OK, decision(**over)])), http) == "approved_for_render"
     if transcript:
         conn.execute("UPDATE candidates SET transcript_json = ? WHERE id = ?", (json.dumps(transcript), cid))
     [clip_id] = render_jobs.render_candidate(conn, cfg, cid, LLM(conn, cfg, FakeClient([NO_FACE])))

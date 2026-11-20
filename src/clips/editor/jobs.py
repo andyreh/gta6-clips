@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from datetime import date
-
 import httpx
 
-from clips.core import costs, jobs
+from clips.core import jobs
 from clips.core.audit import audit
 from clips.core.config import Config
 from clips.editor import pipeline
@@ -17,17 +15,13 @@ from clips.signals.jobs import EDITOR_JOB
 
 
 def make_handlers(conn: sqlite3.Connection, cfg: Config, notify, http: httpx.Client) -> dict[str, jobs.Handler]:
-    state: dict = {"llm": None, "budget_warned_day": None}
+    state: dict = {"llm": None}
 
     async def candidate(payload: dict) -> None:
+        # Budget-Meldungen kommen gestuft aus clips.core.budget_watch
         if state["llm"] is None:
             state["llm"] = LLM(conn, cfg)
-        result = await asyncio.to_thread(pipeline.process, conn, cfg, int(payload["candidate_id"]), state["llm"], http)
-        if result == "skipped_budget":
-            if state["budget_warned_day"] != date.today():
-                state["budget_warned_day"] = date.today()
-                await notify(f"Tageslimit für Claude erreicht ({costs.daily_limit(cfg):.2f} €): "
-                             "Kandidaten werden heute nur noch vorgefiltert.", [])
+        await asyncio.to_thread(pipeline.process, conn, cfg, int(payload["candidate_id"]), state["llm"], http)
 
     return {EDITOR_JOB: candidate}
 

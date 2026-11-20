@@ -26,7 +26,9 @@ render: { fps: 30, lufs: -14, target_len_s: [15, 30], hard_len_s: [8, 45], capti
 pacing: { warmup_days: 7, start_per_day: 30, max_per_day: { tiktok: 15, youtube: 30, instagram: 30 }, default_max_per_day: 30,
           min_gap_minutes: 3, jitter_minutes: 1 }
 costs: { daily_limit_eur: 5.5, usd_to_eur: 0.92,   # D6; 18.11. Andy: Limit 6 $ (≈ 5,50 €); Kurs ist eine Annahme
-         boost_limit_eur: 10, boost_until: 2026-11-21 }  # 19.11. Andy: 10 € für 3 Tage (19.–21.11.), danach wieder 5,50 €
+         boost_limit_eur: 10, boost_until: 2026-11-21,  # 19.11. Andy: 10 € für 3 Tage (19.–21.11.), danach wieder 5,50 €
+         extra_eur: { 2026-11-20: 8 },  # 20.11. Andy: heute +8 € (18 €), nach Einbau der Bildprüfung
+         warn_at: [0.5, 0.75, 0.9, 1.0] }  # 20.11. Andy: gestufte Telegram-Warnungen
 # archive_dir: fertige Clips nach 14 Tagen nach iCloud Drive (lokal danach freigegeben), Andy 18.11.
 storage: { clip_retention_days: 14, min_free_pct_pause: 8, min_free_pct_prune: 15,
            archive_dir: "~/Library/Mobile Documents/com~apple~CloudDocs/GTA6 Clips Archiv" }

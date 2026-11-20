@@ -260,3 +260,26 @@ async def test_job_lanes_and_timeout(conn):
     assert await jobs.run_one(conn, handlers, kinds=heavy, timeout_s=0.05)
     row = conn.execute("SELECT status, last_error FROM jobs WHERE kind = 'editor.candidate'").fetchone()
     assert row["status"] == "pending" and "länger als" in row["last_error"]
+
+
+def test_budget_extra_and_warn_stages(conn, cfg):
+    from clips.core import budget_watch, costs
+
+    cfg.costs.boost_limit_eur = None
+    cfg.costs.daily_limit_eur = 10.0
+    now = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+    cfg.costs.extra_eur = {date(2026, 11, 20): 8.0}
+    assert costs.daily_limit(cfg, now) == 18.0
+    assert costs.daily_limit(cfg, now + timedelta(days=1)) == 10.0
+    cfg.costs.extra_eur = {}
+    cfg.costs.warn_at = [0.5, 0.75, 0.9, 1.0]
+    assert budget_watch.due(conn, cfg, now) == []
+    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=5.5 / cfg.costs.usd_to_eur, at=now)
+    msgs = budget_watch.due(conn, cfg, now)
+    assert len(msgs) == 1 and "55%" not in msgs[0] and "50%" in msgs[0]
+    assert budget_watch.due(conn, cfg, now) == []  # jede Stufe nur einmal
+    costs.record(conn, cfg, "claude-sonnet-5-5", "chief", usd=4.6 / cfg.costs.usd_to_eur, at=now)
+    msgs = budget_watch.due(conn, cfg, now)  # 0,75 und 0,9 übersprungen, 1,0 erreicht → nur die höchste
+    assert len(msgs) == 1 and "Tageslimit erreicht" in msgs[0]
+    cfg.costs.extra_eur = {date(2026, 11, 20): 8.0}  # Limit erhöht → Stufen neu
+    assert "50%" in budget_watch.due(conn, cfg, now)[0]

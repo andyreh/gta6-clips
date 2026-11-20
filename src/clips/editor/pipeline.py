@@ -1,4 +1,4 @@
-"""Redaktion (M6): Vorfilter (Haiku) → Chefredakteur (Sonnet, mit Bildern) → Prüfung im Code → Render-Auftrag."""
+"""Redaktion (M6): Vorfilter (Haiku) → Bildprüfung (Haiku) → Chefredakteur (Sonnet, mit Bildern) → Prüfung im Code → Render-Auftrag."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from clips.core.audit import audit
 from clips.core.config import ROOT, Config
 from clips.editor import media as cmedia
 from clips.editor.llm import LLM, BudgetExceeded
-from clips.editor.schema import CHIEF_SCHEMA, PREFILTER_SCHEMA, RISKS, ChiefDecision, Prefilter
+from clips.editor.schema import (CHIEF_SCHEMA, PREFILTER_SCHEMA, RISKS, VISUAL_SCHEMA, ChiefDecision, Prefilter,
+                                 VisualCheck)
 from clips.rights.registry import check
 from clips.rights.rules import LANGUAGES, TARGET_PLATFORMS, Decision
 from clips.signals import asr
@@ -178,10 +179,23 @@ def process(conn: sqlite3.Connection, cfg: Config, cid: int, llm: LLM, http: htt
             "kampagne": brief,
             "schwelle": min_score(cfg, allowed),
         }
-        content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]
+        images: list[dict] = []
         for label, b64 in cmedia.frames(cfg, video):
-            content += [{"type": "text", "text": f"Standbild {label}"},
-                        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}]
+            images += [{"type": "text", "text": f"Standbild {label}"},
+                       {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}]
+        if cfg.editor.visual_check:
+            # 20.11.: über die Hälfte der Sonnet-Absagen waren Menüs, IRL, Facecam oder Cutscenes – das sieht Haiku billig
+            vc = llm.structured(
+                model=cfg.editor.prefilter_model, purpose="bildcheck", system=_prompt("bildcheck.md"),
+                schema=VISUAL_SCHEMA, out=VisualCheck, effort="low", max_tokens=800,
+                content=[{"type": "text", "text": json.dumps({
+                    "streamer": streamer["display_name"], "kategorie": stream["game"], "kampagne": brief},
+                    ensure_ascii=False)}, *images],
+            )
+            if vc is not None and not vc.gameplay_sichtbar:
+                _set(conn, cid, "rejected_prefilter", f"Bildprüfung ({vc.problem}): {vc.reason}")
+                return "rejected_prefilter"
+        content: list[dict] = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}, *images]
         decision = llm.structured(
             model=cfg.editor.chief_model, purpose="chief", system=_prompt("chefredakteur.md"),
             schema=CHIEF_SCHEMA, out=ChiefDecision, effort="medium", max_tokens=6000, content=content,

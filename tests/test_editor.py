@@ -34,6 +34,9 @@ def decision(**over):
     return d
 
 
+VIS_OK = {"gameplay_sichtbar": True, "problem": "ok", "reason": "Verfolgungsjagd mit Minimap"}
+
+
 class FakeClient:
     """Imitiert anthropic.Anthropic().messages.create."""
 
@@ -144,10 +147,12 @@ def _candidate(conn, cfg, ff, tmp_path, recorded=T0):
 
 def test_process_candidate_to_render(conn, cfg, ff, tmp_path):
     cid = _candidate(conn, cfg, ff, tmp_path)
-    fc = FakeClient([decision()])
+    fc = FakeClient([VIS_OK, decision()])
     with httpx.Client() as http:
         assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), http) == "approved_for_render"
-    sent = fc.calls[0]["messages"][0]["content"]
+    assert fc.calls[0]["model"] == cfg.editor.prefilter_model  # erst die billige Bildprüfung
+    assert sum(1 for b in fc.calls[0]["messages"][0]["content"] if b["type"] == "image") == 6
+    sent = fc.calls[1]["messages"][0]["content"]
     assert sum(1 for b in sent if b["type"] == "image") == 6  # sechs Standbilder
     payload = json.loads(sent[0]["text"])
     assert payload["erlaubnis"]["zielplattformen"] == ["tiktok", "youtube"] and payload["transkript"].startswith("nicht")
@@ -164,7 +169,7 @@ def test_process_rejects_before_release(conn, cfg, ff, tmp_path):
 
 def test_process_chief_reject(conn, cfg, ff, tmp_path):
     cid = _candidate(conn, cfg, ff, tmp_path)
-    fc = FakeClient([decision(entscheidung="reject", begruendung="Cutscene")])
+    fc = FakeClient([VIS_OK, decision(entscheidung="reject", begruendung="Cutscene")])
     assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), httpx.Client()) == "rejected_chief"
     assert "Cutscene" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]
 
@@ -179,3 +184,13 @@ def test_prefilter_score_below_cutoff_skips_chief(conn, cfg, ff, tmp_path, monke
         assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), http) == "rejected_prefilter"
     assert len(fc.calls) == 1  # kein teurer Chefredakteur-Aufruf
     assert f"unter {cutoff}" in conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]
+
+
+def test_visual_check_rejects_menu_before_chief(conn, cfg, ff, tmp_path):
+    cid = _candidate(conn, cfg, ff, tmp_path)
+    fc = FakeClient([{"gameplay_sichtbar": False, "problem": "menue", "reason": "Grafikeinstellungen"}])
+    assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, fc), httpx.Client()) == "rejected_prefilter"
+    assert len(fc.calls) == 1  # kein Sonnet-Aufruf
+    reason = conn.execute("SELECT reject_reason FROM candidates WHERE id = ?", (cid,)).fetchone()[0]
+    assert reason.startswith("Bildprüfung (menue)")
+    assert conn.execute("SELECT purpose FROM costs").fetchone()[0] == "bildcheck"

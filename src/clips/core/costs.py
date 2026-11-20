@@ -134,12 +134,14 @@ def spent_today_eur(conn: sqlite3.Connection, cfg: Config, now: datetime | None 
 
 
 def daily_limit(cfg: Config, now: datetime | None = None) -> float:
-    """Tageslimit in €; ein befristetes boost_limit_eur gilt bis einschließlich boost_until (Ortszeit)."""
+    """Tageslimit in €; ein befristetes boost_limit_eur gilt bis einschließlich boost_until (Ortszeit), extra_eur kommt
+    für einzelne Tage obendrauf."""
     c = cfg.costs
     today = (now or utcnow()).astimezone(ZoneInfo(cfg.timezone)).date()
+    base = c.daily_limit_eur
     if c.boost_limit_eur is not None and c.boost_until is not None and today <= c.boost_until:
-        return c.boost_limit_eur
-    return c.daily_limit_eur
+        base = c.boost_limit_eur
+    return base + c.extra_eur.get(today, 0.0)
 
 
 def chief_call_cap(cfg: Config, now: datetime | None = None) -> int:

@@ -11,7 +11,7 @@ import httpx
 
 from clips.campaigns import jobs as campaign_jobs
 from clips.campaigns import monitor
-from clips.core import jobs, maintenance, reminders, status
+from clips.core import budget_watch, jobs, maintenance, reminders, status
 from clips.discovery import run as discovery
 from clips.discovery.twitch import TwitchClient
 from clips.editor import jobs as editor_jobs
@@ -91,6 +91,7 @@ async def run(cfg: Config) -> None:
             **public_policy.make_handlers(conn, cfg, send, http),
             **radar.make_handlers(conn, cfg, send, http, carousel_to_review),
             **reminders.make_handlers(send),
+            **budget_watch.make_handlers(conn, cfg, send),
             **comments.make_handlers(conn, cfg, send, http),
             **status.make_report_handlers(conn, cfg, send),
             **youtube_watch.make_handlers(conn, cfg, send, http),
@@ -106,6 +107,7 @@ async def run(cfg: Config) -> None:
         transcript_scan.schedule(conn)
         comments.schedule(conn)
         status.schedule_report(conn)
+        budget_watch.schedule(conn)
         youtube_watch.schedule(conn)
         vod_backfill.schedule(conn)
         radar.schedule(conn, cfg)

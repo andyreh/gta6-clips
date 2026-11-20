@@ -26,6 +26,21 @@ class Prefilter(_M):
     reason: str = Field(max_length=300)
 
 
+VISUAL_PROBLEMS = ("ok", "menue", "ladebildschirm", "irl", "nur_facecam", "cutscene", "anderes_spiel", "sonstiges")
+
+
+class VisualCheck(_M):
+    """Bildvorprüfung (Haiku): ist auf den Standbildern überhaupt GTA-6-Gameplay zu sehen?"""
+    gameplay_sichtbar: bool
+    problem: Literal[VISUAL_PROBLEMS]
+    reason: str = Field(max_length=300)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _kuerzen(cls, v):
+        return v[:300] if isinstance(v, str) else v
+
+
 class Quelle(_M):
     plattform: str
     streamer: str
@@ -92,6 +107,8 @@ def _obj(props: dict, required: list[str] | None = None) -> dict:
 
 
 PREFILTER_SCHEMA = _obj({"keep": {"type": "boolean"}, "rough_score": {"type": "integer"}, "reason": {"type": "string"}})
+VISUAL_SCHEMA = _obj({"gameplay_sichtbar": {"type": "boolean"},
+                      "problem": {"type": "string", "enum": list(VISUAL_PROBLEMS)}, "reason": {"type": "string"}})
 
 _platforms = {"type": "array", "items": {"type": "string", "enum": ["tiktok", "youtube", "instagram", "snapchat"]}}
 CHIEF_SCHEMA = _obj(

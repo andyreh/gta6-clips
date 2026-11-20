@@ -13,7 +13,7 @@ from clips.render import captions, layout
 from clips.render import jobs as render_jobs
 from clips.render import ffmpeg as rf
 
-from test_editor import FakeClient, _candidate, decision
+from test_editor import VIS_OK, FakeClient, _candidate, decision
 
 
 @pytest.fixture
@@ -78,7 +78,7 @@ def test_chat_cut_out_of_gameplay():
 def test_render_candidate_end_to_end(conn, cfg, ff, tmp_path):
     cid = _candidate(conn, cfg, ff, tmp_path)
     with httpx.Client() as http:
-        assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, FakeClient([decision()])), http) == "approved_for_render"
+        assert pipeline.process(conn, cfg, cid, LLM(conn, cfg, FakeClient([VIS_OK, decision()])), http) == "approved_for_render"
     facecam_reply = {"facecam": {"found": False, "x": 0, "y": 0, "w": 0, "h": 0},
                      "chat": {"found": True, "x": 0.8, "y": 0.05, "w": 0.18, "h": 0.9}}
     t = time.time()

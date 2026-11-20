@@ -367,3 +367,8 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 ## 20.11.2026 – Sieben Instagram-Zusagen, deutscher Kanal
 - Andy hat die Zusagen als Screenshots in der Session geschickt und die Aufnahme verlangt. Eingetragen wie Marvin: direct_written, DE, alle drei Plattformen, Ingest official+recorder, Verbot negative_portrayal. Wer keine Editor-Rolle gibt (Mitra, Floyd), wird per Mitschnitt geclippt; das deckt die Zusage („Clips gehen ja auch ohne“).
 - MØSSI: „immer verlinken“ ist über den Pflicht-Credit (Kanalname im Bild, Link in der Beschreibung) erfüllt.
+
+## 20.11.2026 – Bildprüfung mit Haiku, Budget-Warnstufen
+- Andy: erst Bildprüfung einbauen, dann das Budget heute um 8 € erhöhen. Haiku sieht dieselben sechs Standbilder wie Sonnet und lehnt nur klar Unpassendes ab (Menü, Ladebildschirm, IRL, nur Facecam, Cutscene, anderes Spiel); im Zweifel geht der Kandidat weiter an Sonnet. Kosten etwa 0,03 Cent statt 1,8 Cent je Kandidat.
+- Zuschlag als `costs.extra_eur` je Datum, damit er um Mitternacht von selbst entfällt.
+- Telegram-Warnungen gestuft (50/75/90/100 %, dazu 150 % = auch Vorfilter aus), mit Hochrechnung, wann das Budget leer ist. Die alte Einzelmeldung beim Erreichen des Limits entfällt.
