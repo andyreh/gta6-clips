@@ -372,3 +372,6 @@ Andy: „setze alle vorgeschlagenen regeländerungen nach deiner empfehlung dire
 - Andy: erst Bildprüfung einbauen, dann das Budget heute um 8 € erhöhen. Haiku sieht dieselben sechs Standbilder wie Sonnet und lehnt nur klar Unpassendes ab (Menü, Ladebildschirm, IRL, nur Facecam, Cutscene, anderes Spiel); im Zweifel geht der Kandidat weiter an Sonnet. Kosten etwa 0,03 Cent statt 1,8 Cent je Kandidat.
 - Zuschlag als `costs.extra_eur` je Datum, damit er um Mitternacht von selbst entfällt.
 - Telegram-Warnungen gestuft (50/75/90/100 %, dazu 150 % = auch Vorfilter aus), mit Hochrechnung, wann das Budget leer ist. Die alte Einzelmeldung beim Erreichen des Limits entfällt.
+
+## 21.11.2026 – Zusage per Sprachnachricht
+- Mari und Jens haben per Instagram-Sprachnachricht zugesagt. Den Inhalt kann die Pipeline nicht prüfen; als Beleg gilt der Screenshot plus Andys ausdrückliche Bestätigung in der Session („Zusage“). Eingetragen wie die übrigen DM-Zusagen.
