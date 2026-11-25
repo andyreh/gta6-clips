@@ -106,15 +106,23 @@ def report_text(conn: sqlite3.Connection, cfg: Config, since: str) -> str:
         "WHERE c.status = 'active' ORDER BY c.id").fetchall()
     lines = [f"📊 Update {utcnow().astimezone(ZoneInfo(cfg.timezone)):%H:%M} Uhr"]
     lines.append("Kampagnen aktiv:")
+    by_camp: dict[int, dict] = {}  # eine Zeile je Kampagne, sonst sprengt #332 (17 Streamer) das Telegram-Limit
     for r in live_camps:
+        c = by_camp.setdefault(r["id"], {"title": r["title"][:40], "live": [], "off": []})
         if r["mode"]:
             viewers = f"{r['viewers'] or 0:,}".replace(",", ".")
-            state = f"🔴 live, {viewers} Zuschauer, wird aufgenommen"
+            c["live"].append(f"{r['login']} 🔴 {viewers}, wird aufgenommen")
         elif r["viewers"] is not None:
-            state = "🔴 live, nicht aufgenommen"
+            c["live"].append(f"{r['login']} 🔴 nicht aufgenommen")
         else:
-            state = "offline"
-        lines.append(f"• #{r['id']} {r['title'][:40]} – {r['login']} ({state})")
+            c["off"].append(r["login"])
+    for cid, c in by_camp.items():
+        if not c["live"]:
+            who = c["off"][0] if len(c["off"]) == 1 else f"{len(c['off'])} Streamer"
+            lines.append(f"• #{cid} {c['title']} – {who} (offline)")
+        else:
+            rest = f"; {len(c['off'])} offline" if c["off"] else ""
+            lines.append(f"• #{cid} {c['title']} – {', '.join(c['live'])}{rest}")
     cands = {r[0]: r[1] for r in conn.execute(
         "SELECT status, COUNT(*) FROM candidates WHERE created_at >= ? GROUP BY status", (since,))}
     posts = {r[0]: r[1] for r in conn.execute(
@@ -204,8 +212,11 @@ def make_report_handlers(conn: sqlite3.Connection, cfg: Config, notify) -> dict:
 
     async def handler(payload: dict) -> None:
         now = utcnow()
-        jobs.enqueue(conn, REPORT_JOB, {"since": iso(now)}, run_at=now + timedelta(hours=REPORT_EVERY_H))
-        await notify(report_text(conn, cfg, payload.get("since") or iso(now - timedelta(hours=REPORT_EVERY_H))), [])
+        # nur einen Folgejob: bei Wiederholung nach Fehler (z. B. Text zu lang) sonst je Versuch ein weiterer
+        if not conn.execute("SELECT 1 FROM jobs WHERE kind = ? AND status = 'pending'", (REPORT_JOB,)).fetchone():
+            jobs.enqueue(conn, REPORT_JOB, {"since": iso(now)}, run_at=now + timedelta(hours=REPORT_EVERY_H))
+        text = report_text(conn, cfg, payload.get("since") or iso(now - timedelta(hours=REPORT_EVERY_H)))
+        await notify(text if len(text) <= 4000 else text[:3990] + "\n…", [])  # Telegram: max. 4096 Zeichen
 
     return {REPORT_JOB: handler}
 
