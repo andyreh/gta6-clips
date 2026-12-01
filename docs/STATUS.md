@@ -1,5 +1,19 @@
 # Status
 
+## Auf Eis (seit 01.12.2026)
+Andy hat das Projekt auf unbestimmte Zeit stillgelegt, damit keine API-Kosten mehr entstehen.
+- Pipeline gestoppt, Notbremse (`stop`) gesetzt, alle offenen Jobs entfernt, 7 geplante Posts storniert, Wachhalten (caffeinate) beendet.
+- Startsperre: Solange die Datei `AUF_EIS` im Projektordner liegt, bricht `./clips run` sofort ab. Kein LaunchAgent, kein Cron, keine geplante Aufgabe eingerichtet.
+- Gelöscht: Mitschnitte, gerenderte Clips, Karussell-Bilder, DB-Backups, Logs, Arbeitsordner, Outreach-Listen (CSV), `.venv`, Job-Historie.
+- Behalten: Code, Konfiguration, Doku, `data/clips.db` (Rechte-Register mit 50 bestätigten Erlaubnissen, Kampagnen, Posts, Kosten), `data/evidence/` (Zusage-Screenshots), `data/tokens/`, `data/outreach/ANSCHREIBEN.txt`.
+- Bilanz 17.11.–01.12.: 5.803 Kandidaten → 67 Clips → 140 Posts (EN: 51 IG, 51 TikTok, 35 YouTube; DE je 1). API-Kosten laut Zähler 72,08 $ ≈ 66,32 € (Sonnet 56,92 $, Groq Whisper 12,46 $, Haiku 2,70 $).
+
+### Reaktivieren
+1. Zugänge prüfen bzw. erneuern: Anthropic-Konsole (Limit, Guthaben), Groq, Zernio-Abo und Konten, Twitch-Token, Telegram-Bot (`.env`).
+2. `uv sync`, dann `uv run pytest` (zwei Budget-Tests rechnen mit festen Daten, anpassen).
+3. Erlaubnisse sichten (`./clips rights`): Kampagnen sind inzwischen meist beendet, Zusagen ggf. neu bestätigen lassen.
+4. `AUF_EIS` löschen, `./clips resume --release-stop`, `./clips run`.
+
 Stand: Mi, 18.11.2026, 12 Uhr · Release: Do, 19.11.2026, 00:00 Uhr
 
 ## Erledigt

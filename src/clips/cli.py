@@ -56,6 +56,10 @@ def _fail(exc: Exception) -> None:
 @app.command()
 def run() -> None:
     """Startet Bot und Worker (im Container: Standardbefehl)."""
+    ice = Path(__file__).resolve().parents[2] / "AUF_EIS"
+    if ice.exists():  # Projekt ruht (Andy, 01.12.): kein Start, keine API-Kosten. Reaktivieren: Datei löschen
+        typer.echo(f"Projekt liegt auf Eis – Start verweigert. Zum Reaktivieren {ice} löschen.", err=True)
+        raise typer.Exit(1)
     load_env()
     setup_logging()
     from clips.app import run as run_app
